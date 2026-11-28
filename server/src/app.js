@@ -18,6 +18,7 @@
  */
 
 const express = require('express');
+const mongoose = require('mongoose');
 const morgan = require('morgan');
 const helmet = require('helmet');
 const cors = require('cors');
@@ -56,8 +57,8 @@ const path = require('path');
 
 const app = express();
 
-// Render / reverse proxies: real client IP on req.ip (avoids logging ::1 for every request)
-app.set('trust proxy', 1);
+// Nginx / ALB in front: real client IP on req.ip (rate limits and audit logs depend on it)
+app.set('trust proxy', config.TRUST_PROXY);
 
 /**
  * CORS: Flutter web (localhost / hosted) calls this API cross-origin with cookies-like flows.
@@ -150,11 +151,12 @@ const jsonBodyLimit = '12mb';
 app.use(express.json({ limit: jsonBodyLimit }));
 app.use(express.urlencoded({ extended: true, limit: jsonBodyLimit }));
 
-// Logging middleware
+// Logging middleware (health checks from Nginx/ALB/uptime monitors would flood the log)
+const skipHealthLogs = (req) => req.path === '/health' || req.path === '/health/ready';
 if (config.NODE_ENV === 'development') {
-  app.use(morgan('dev'));
+  app.use(morgan('dev', { skip: skipHealthLogs }));
 } else {
-  app.use(morgan('combined'));
+  app.use(morgan('combined', { skip: skipHealthLogs }));
 }
 
 // Global rate limiter (API routes; see skip in rateLimit.js for dashboard APIs)
@@ -201,6 +203,18 @@ app.get('/health', (req, res) => {
   res.status(200).json({
     success: true,
     message: 'Server is running',
+    timestamp: new Date().toISOString(),
+    version: pkg.version,
+  });
+});
+
+// Readiness: 503 while MongoDB is unreachable so load balancers stop routing here.
+app.get('/health/ready', (req, res) => {
+  const dbReady = mongoose.connection.readyState === 1;
+  res.status(dbReady ? 200 : 503).json({
+    success: dbReady,
+    database: dbReady ? 'connected' : 'disconnected',
+    uptimeSeconds: Math.round(process.uptime()),
     timestamp: new Date().toISOString(),
     version: pkg.version,
   });

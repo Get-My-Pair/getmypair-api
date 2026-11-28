@@ -2,7 +2,7 @@
 
 Source of truth: `server/src/config/env.js` (loaded via `dotenv`).
 
-Set secrets on the host (Render / local `.env`). Prefer env vars over code defaults.
+Set secrets in `server/.env` (EC2 and local). Prefer env vars over code defaults.
 
 ## Core
 
@@ -17,6 +17,11 @@ Set secrets on the host (Render / local `.env`). Prefer env vars over code defau
 | `JWT_REFRESH_EXPIRE` | `7d` | Refresh token lifetime |
 | `CORS_ORIGIN` | `*` | `*` reflects request origin; or comma-separated allowlist |
 | `LOG_LEVEL` | `info` | Winston level |
+| `HOST` | `0.0.0.0` | Bind address. PM2 sets `127.0.0.1` on EC2 (only Nginx reaches Node) |
+| `TRUST_PROXY` | `1` | Proxies in front of Node: `1` = Nginx, `2` = ALB + Nginx |
+| `MONGODB_MAX_POOL_SIZE` | `20` | Connections per Node process |
+| `MONGODB_TLS_CA_FILE` | | Amazon DocumentDB only: path to `global-bundle.pem` |
+| `PM2_INSTANCES` | `max` | PM2 cluster workers (`ecosystem.config.js`) |
 
 ## Phone OTP (User / Cobbler mobile login)
 
@@ -53,16 +58,17 @@ India DLT: the SMS Flow template must map an approved DLT Template ID + sender I
 | `RESEND_FROM_EMAIL` | `GetMyPair <onboarding@resend.dev>` | Verified sender |
 | `RESEND_SANDBOX_OWNER_EMAIL` | | Sandbox deliverability |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | | Fallback SMTP |
-| `MASTER_ADMIN_EMAIL` / `MASTER_ADMIN_PASSWORD` | | First-seed master account |
+| `MASTER_ADMIN_EMAIL` / `MASTER_ADMIN_PASSWORD` | *(required in production)* | Master account, seeded on start |
 | `ADMIN_JWT_EXPIRE` | `12h` | Portal JWT lifetime |
 
-## Cloudinary
+## File storage (S3)
 
-| Variable | Notes |
-|----------|--------|
-| `CLOUDINARY_CLOUD_NAME` | Required for image uploads |
-| `CLOUDINARY_API_KEY` | |
-| `CLOUDINARY_API_SECRET` | |
+| Variable | Default | Notes |
+|----------|---------|-------|
+| `AWS_REGION` | `ap-south-1` | Bucket region |
+| `AWS_S3_BUCKET` | *(required in production)* | Upload bucket. Empty in development → files saved to `server/uploads`, served at `/uploads` |
+| `AWS_S3_PUBLIC_URL` | direct S3 URL | CloudFront/CDN base, e.g. `https://cdn.getmypair.com` |
+| `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | | Local dev only — EC2 uses its IAM role |
 
 ## remove.bg (footwear cutouts)
 
@@ -126,9 +132,8 @@ REMOVE_BG_API_KEY=YOUR_REMOVE_BG_API_KEY
 # Google Maps — server Directions / ETA (restrict by API + IP)
 GOOGLE_MAPS_API_KEY=YOUR_GOOGLE_MAPS_API_KEY
 
-CLOUDINARY_CLOUD_NAME=
-CLOUDINARY_API_KEY=
-CLOUDINARY_API_SECRET=
+# Leave empty locally → uploads saved to server/uploads
+AWS_S3_BUCKET=
 
 MSG91_AUTH_KEY=your_auth_key
 MSG91_FLOW_ID=your_sms_flow_or_template_id
@@ -137,10 +142,19 @@ MSG91_OTP_VAR=number
 # Phone OTP: Android/iOS → MSG91; Flutter web → Dev OTP (X-Client-Platform)
 ```
 
-## Example production (Render Environment)
+## Example production (`server/.env` on EC2)
 
 ```env
 NODE_ENV=production
+API_PUBLIC_BASE_URL=https://api.getmypair.com
+MONGODB_URI=mongodb+srv://...
+JWT_SECRET=<long random string>
+JWT_REFRESH_SECRET=<different long random string>
+AWS_REGION=ap-south-1
+AWS_S3_BUCKET=getmypair-uploads
+AWS_S3_PUBLIC_URL=https://cdn.getmypair.com
+MASTER_ADMIN_EMAIL=admin@getmypair.com
+MASTER_ADMIN_PASSWORD=<strong password>
 MSG91_AUTH_KEY=your_auth_key
 MSG91_FLOW_ID=your_sms_flow_or_template_id
 MSG91_OTP_VAR=number
@@ -148,4 +162,4 @@ REMOVE_BG_API_KEY=YOUR_REMOVE_BG_API_KEY
 GOOGLE_MAPS_API_KEY=YOUR_GOOGLE_MAPS_API_KEY
 ```
 
-On Render, set at least `NODE_ENV=production`, `MSG91_AUTH_KEY`, `MSG91_FLOW_ID`, `MSG91_OTP_VAR=number`, `REMOVE_BG_API_KEY` (cutouts), and `GOOGLE_MAPS_API_KEY` (server maps). Android/iOS use MSG91; Flutter web gets Dev OTP via `X-Client-Platform: web`.
+The server refuses to start in production without `MONGODB_URI`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, `API_PUBLIC_BASE_URL`, `AWS_S3_BUCKET`, `MASTER_ADMIN_EMAIL` and `MASTER_ADMIN_PASSWORD`. Android/iOS use MSG91; Flutter web gets Dev OTP via `X-Client-Platform: web`.

@@ -18,7 +18,7 @@
 const CobblerProfile = require('../models/cobblerProfile.model');
 const { success, error: errorResponse, notFound } = require('../utils/response');
 const logger = require('../utils/logger');
-const { uploadToCloudinary, deleteFromCloudinary, getPublicIdFromUrl } = require('../config/cloudinary');
+const { uploadFile, deleteFileByUrl } = require('../config/storage');
 
 /**
  * Get Cobbler Profile (own)
@@ -206,16 +206,10 @@ const uploadProfileImage = async (req, res) => {
             return notFound(res, 'Cobbler profile not found. Create profile first.');
         }
 
-        // Delete old image from Cloudinary if exists
-        if (profile.profileImage) {
-            const oldPublicId = getPublicIdFromUrl(profile.profileImage);
-            if (oldPublicId) {
-                await deleteFromCloudinary(oldPublicId).catch(() => { });
-            }
-        }
+        const oldImage = profile.profileImage;
 
-        // Upload to Cloudinary
-        const result = await uploadToCloudinary(req.file.buffer, {
+        const result = await uploadFile(req.file.buffer, {
+            contentType: req.file.mimetype,
             folder: 'getmypair/profiles',
             public_id: `cobbler-${userId}-${Date.now()}`,
             resource_type: 'image',
@@ -225,10 +219,14 @@ const uploadProfileImage = async (req, res) => {
         profile.profileImage = result.secure_url;
         await profile.save();
 
-        logger.info(`Profile image uploaded to Cloudinary for cobbler userId: ${userId}`);
+        if (oldImage) {
+            deleteFileByUrl(oldImage).catch(() => { });
+        }
+
+        logger.info(`Profile image uploaded for cobbler userId: ${userId}`);
         return success(res, 'Profile image uploaded successfully', {
             profileImage: result.secure_url,
-            cloudinaryId: result.public_id,
+            fileKey: result.public_id,
         });
     } catch (err) {
         logger.error(`Upload cobbler profile image error: ${err.message}`);
@@ -258,11 +256,13 @@ const uploadKycDoc = async (req, res) => {
             return notFound(res, 'Cobbler profile not found. Create profile first.');
         }
 
-        // Upload to Cloudinary
-        const result = await uploadToCloudinary(req.file.buffer, {
+        // Documents must stay legible: larger limit and higher quality than photos.
+        const result = await uploadFile(req.file.buffer, {
+            contentType: req.file.mimetype,
             folder: 'getmypair/kyc',
             public_id: `kyc-${userId}-${docType}-${Date.now()}`,
             resource_type: 'auto',
+            transformation: [{ width: 2500, height: 2500, crop: 'limit', quality: 90 }],
         });
 
         profile.kycDocs.push({
@@ -274,10 +274,10 @@ const uploadKycDoc = async (req, res) => {
 
         const addedDoc = profile.kycDocs[profile.kycDocs.length - 1];
 
-        logger.info(`KYC document uploaded to Cloudinary for cobbler userId: ${userId}, type: ${docType}`);
+        logger.info(`KYC document uploaded for cobbler userId: ${userId}, type: ${docType}`);
         return success(res, 'KYC document uploaded successfully', {
             document: addedDoc,
-            cloudinaryId: result.public_id,
+            fileKey: result.public_id,
             totalDocs: profile.kycDocs.length,
         }, 201);
     } catch (err) {

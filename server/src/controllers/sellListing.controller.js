@@ -3,7 +3,7 @@ const SellListing = require('../models/sellListing.model');
 const Article = require('../models/article.model');
 const { success, error: errorResponse, notFound } = require('../utils/response');
 const logger = require('../utils/logger');
-const { uploadToCloudinary } = require('../config/cloudinary');
+const { uploadFile } = require('../config/storage');
 const { proofKeys } = require('../validations/sellListing.validation');
 
 const mapArticle = (article) => {
@@ -75,7 +75,8 @@ const uploadProof = async (req, res) => {
     const originalName = (req.file.originalname || '').toLowerCase();
     const isPdf = mime === 'application/pdf' || originalName.endsWith('.pdf');
 
-    const result = await uploadToCloudinary(req.file.buffer, {
+    const result = await uploadFile(req.file.buffer, {
+      contentType: req.file.mimetype,
       folder: 'getmypair/sell-proofs',
       public_id: `sell-${req.user._id}-${proofType}-${Date.now()}`,
       resource_type: isPdf ? 'auto' : 'image',

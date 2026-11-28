@@ -1,7 +1,12 @@
-# Deploy GetMyPair API (e.g. Render)
+# Deploy GetMyPair API
 
-- **Root directory:** Use `server` as the project root (so `package.json` and `src/` are at the root of the build).
-- **Build:** `npm install`
-- **Start:** `npm start` (runs `node src/server.js`)
+Production runs on AWS: EC2 (Node + Nginx + PM2), MongoDB Atlas (Mumbai), S3 + CloudFront, Route 53.
+Full setup guide: [DEPLOY_AWS.md](DEPLOY_AWS.md).
 
-If the Flutter app gets **404 "Route not found"** on `GET /api/cobbler/home/dashboard`, the deployed service is likely running an **old build**. Redeploy the latest code so that the cobbler home routes (`/api/cobbler/home/*`) are included.
+Every release (on the EC2 server):
+
+```bash
+bash ~/getmypair-api/deploy/scripts/deploy.sh main
+```
+
+If the Flutter app gets **404 "Route not found"** on a new endpoint, the server is running an **old build** — run the deploy command above.

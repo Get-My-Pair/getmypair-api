@@ -14,7 +14,7 @@ Implements the GetMyPair payment workflow: cost approval → Zoho payment link �
 Mount: `app.use('/api/payment', paymentRoutes)`  
 Webhook (no auth): `POST /api/payment/webhook/zoho` (registered in `app.js` before JSON body parser).
 
-Production URL: `https://getmypair-api.onrender.com/api/payment/webhook/zoho`  
+Production URL: `https://api.getmypair.com/api/payment/webhook/zoho`  
 Signature: Zoho `X-Zoho-Webhook-Signature` (`t=…,v=…`) verified with `ZOHO_WEBHOOK_SECRET` (Developer Space signing key).
 
 ## Environment

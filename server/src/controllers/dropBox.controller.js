@@ -5,6 +5,7 @@ const logger = require('../utils/logger');
 const { cleanSubmission, cleanLocation } = require('../utils/dropBoxValidation');
 const geocodeService = require('../services/geocode.service');
 const DropBoxRequest = require('../models/dropBoxRequest.model');
+const { persistDataUrl } = require('../config/storage');
 
 const OBJECT_ID_RE = /^[a-f\d]{24}$/i;
 const ADDRESS_LOOKUP_TIMEOUT_MS = 5000;
@@ -50,9 +51,15 @@ const createRequest = asyncHandler(async (req, res) => {
   const { value, error } = cleanSubmission(req.body);
   if (error) return errorResponse(res, error, 400);
 
+  const imageUrl = await persistDataUrl(value.imageUrl, {
+    folder: 'getmypair/dropbox',
+    resource_type: 'image',
+  });
+
   const locationToken = crypto.randomBytes(24).toString('hex');
   const row = await DropBoxRequest.create({
     ...value,
+    imageUrl,
     locationTokenHash: hashToken(locationToken),
   });
 

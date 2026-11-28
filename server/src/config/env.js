@@ -16,13 +16,30 @@
  */
 
 const path = require('path');
-// Load server/.env (local) — Render injects process.env directly.
+// Load server/.env (local and EC2). Variables already in process.env win over the file.
 require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
+
+/** Express "trust proxy": hop count ("1"), boolean ("true"/"false") or a subnet list. */
+const parseTrustProxy = (value) => {
+  const raw = String(value ?? '').trim();
+  if (!raw) return 1;
+  if (/^\d+$/.test(raw)) return parseInt(raw, 10);
+  if (raw === 'true') return true;
+  if (raw === 'false') return false;
+  return raw;
+};
 
 const config = {
   NODE_ENV: process.env.NODE_ENV || 'development',
   PORT: process.env.PORT || 3000,
-  MONGODB_URI: process.env.MONGODB_URI || 'mongodb+srv://kartiPChess:kartiChess%402026@cluster-001.6pvjgt0.mongodb.net/kpcomm?retryWrites=true&w=majority',
+  /** Use 127.0.0.1 on EC2 so only Nginx can reach Node. */
+  HOST: process.env.HOST || '0.0.0.0',
+  /** 1 = one proxy in front (Nginx). Use 2 for ALB → Nginx → Node. */
+  TRUST_PROXY: parseTrustProxy(process.env.TRUST_PROXY),
+  MONGODB_MAX_POOL_SIZE: parseInt(process.env.MONGODB_MAX_POOL_SIZE, 10) || 20,
+  /** Amazon DocumentDB only: path to global-bundle.pem. Leave empty for MongoDB Atlas. */
+  MONGODB_TLS_CA_FILE: process.env.MONGODB_TLS_CA_FILE || '',
+  MONGODB_URI: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/getmypair',
   JWT_SECRET: process.env.JWT_SECRET || 'your-super-secret-jwt-key-change-in-production',
   JWT_EXPIRE: process.env.JWT_EXPIRE || '5m',
   JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET || 'your-super-secret-refresh-key-change-in-production',
@@ -54,7 +71,7 @@ const config = {
    * - X-Client-Platform: android/ios → MSG91 production SMS
    */
   /** MSG91 auth key (Dashboard → API). Never return this to clients. */
-  MSG91_AUTH_KEY: process.env.MSG91_AUTH_KEY || '579248A2Lz34OhFOf6ac5ef79P1',
+  MSG91_AUTH_KEY: process.env.MSG91_AUTH_KEY || '',
   /**
    * MSG91 Flow / SMS template id (SMS → Templates). Preferred over OTP templates.
    * Falls back to MSG91_TEMPLATE_ID when unset.
@@ -62,7 +79,7 @@ const config = {
   MSG91_FLOW_ID: process.env.MSG91_FLOW_ID || '',
   /**
    * Legacy alias for flow/template id. Prefer MSG91_FLOW_ID.
-   * Kept so existing Render env keeps working after switching to Flow SMS.
+   * Kept so existing deployments keep working after switching to Flow SMS.
    */
   MSG91_TEMPLATE_ID: process.env.MSG91_TEMPLATE_ID || '6ac5f1bbbfdc2cd1a6051a62',
   /** Optional sender id when the flow uses FromAPI. Otherwise set on the flow. */
@@ -81,16 +98,24 @@ const config = {
   MAX_LOGIN_ATTEMPTS: parseInt(process.env.MAX_LOGIN_ATTEMPTS) || 5,
   LOCKOUT_DURATION_MINUTES: parseInt(process.env.LOCKOUT_DURATION_MINUTES) || 30,
 
-  // Cloudinary
-  CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME || '',
-  CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY || '',
-  CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET || '',
+  // Amazon S3 file storage. Credentials come from the EC2 IAM role (or AWS_ACCESS_KEY_ID /
+  // AWS_SECRET_ACCESS_KEY for local runs) — the AWS SDK reads them itself.
+  // Without a bucket (development only) uploads are written to server/uploads.
+  AWS_REGION: process.env.AWS_REGION || 'ap-south-1',
+  AWS_S3_BUCKET: process.env.AWS_S3_BUCKET || '',
+  /**
+   * Public base URL for uploaded files, e.g. https://cdn.getmypair.com (CloudFront).
+   * Empty = direct S3 URL https://<bucket>.s3.<region>.amazonaws.com
+   */
+  AWS_S3_PUBLIC_URL: String(process.env.AWS_S3_PUBLIC_URL || process.env.AWS_CLOUDFRONT_URL || '')
+    .trim()
+    .replace(/\/+$/, ''),
 
   /** remove.bg — server-only; never ship this key in mobile/web clients */
   REMOVE_BG_API_KEY: process.env.REMOVE_BG_API_KEY || '',
 
   /**
-   * Google Maps / Directions (server). Prefer env on Render.
+   * Google Maps / Directions (server). Prefer setting it in server/.env.
    * Used for road distance + driving ETA for delivery navigation.
    */
   GOOGLE_MAPS_API_KEY:
@@ -111,7 +136,7 @@ const config = {
   RESEND_SANDBOX_OWNER_EMAIL:
     process.env.RESEND_SANDBOX_OWNER_EMAIL || 'ranjith.kumar@getmypair.com',
 
-  /** Single Masteradmin account — override in production via .env on Render */
+  /** Single Masteradmin account — override in production via server/.env */
   MASTER_ADMIN_EMAIL: process.env.MASTER_ADMIN_EMAIL || 'rajeshrathnam@getmypair.com',
   MASTER_ADMIN_PASSWORD: process.env.MASTER_ADMIN_PASSWORD || 'Rathnam@1975',
 
@@ -141,6 +166,8 @@ const config = {
     process.env.ZOHO_SANDBOX_PAYMENTS_BASE_URL || 'https://paymentssandbox.zoho.in/api/v1',
   ZOHO_SANDBOX_ACCOUNTS_URL: process.env.ZOHO_SANDBOX_ACCOUNTS_URL || '',
   API_PUBLIC_BASE_URL: process.env.API_PUBLIC_BASE_URL || `http://localhost:${process.env.PORT || 3000}`,
+  /** Production server listed in Swagger UI. */
+  SWAGGER_PRODUCTION_URL: String(process.env.API_PUBLIC_BASE_URL || 'https://api.getmypair.com').replace(/\/+$/, ''),
 
   // Settlement scheduler
   SETTLEMENT_SCHEDULER_ENABLED:
@@ -151,7 +178,15 @@ const config = {
 };
 
 if (config.NODE_ENV === 'production') {
-  const required = ['MONGODB_URI', 'JWT_SECRET', 'JWT_REFRESH_SECRET'];
+  const required = [
+    'MONGODB_URI',
+    'JWT_SECRET',
+    'JWT_REFRESH_SECRET',
+    'API_PUBLIC_BASE_URL',
+    'AWS_S3_BUCKET',
+    'MASTER_ADMIN_EMAIL',
+    'MASTER_ADMIN_PASSWORD',
+  ];
   const missing = required.filter(key => !process.env[key]);
   if (missing.length > 0) {
     throw new Error(`Missing required environment variables: ${missing.join(', ')}`);

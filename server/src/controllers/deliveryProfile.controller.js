@@ -18,7 +18,7 @@
 const DeliveryProfile = require('../models/deliveryProfile.model');
 const { success, error: errorResponse, notFound } = require('../utils/response');
 const logger = require('../utils/logger');
-const { uploadToCloudinary, deleteFromCloudinary, getPublicIdFromUrl } = require('../config/cloudinary');
+const { uploadFile, deleteFileByUrl } = require('../config/storage');
 
 /**
  * Get Delivery Profile (own)
@@ -123,11 +123,13 @@ const uploadDocument = async (req, res) => {
             return notFound(res, 'Delivery profile not found. Create profile first.');
         }
 
-        // Upload to Cloudinary
-        const result = await uploadToCloudinary(req.file.buffer, {
+        // Documents must stay legible: larger limit and higher quality than photos.
+        const result = await uploadFile(req.file.buffer, {
+            contentType: req.file.mimetype,
             folder: 'getmypair/documents',
             public_id: `doc-${userId}-${docType}-${Date.now()}`,
             resource_type: 'auto',
+            transformation: [{ width: 2500, height: 2500, crop: 'limit', quality: 90 }],
         });
 
         profile.documents.push({
@@ -139,10 +141,10 @@ const uploadDocument = async (req, res) => {
 
         const addedDoc = profile.documents[profile.documents.length - 1];
 
-        logger.info(`Document uploaded to Cloudinary for delivery userId: ${userId}, type: ${docType}`);
+        logger.info(`Document uploaded for delivery userId: ${userId}, type: ${docType}`);
         return success(res, 'Document uploaded successfully', {
             document: addedDoc,
-            cloudinaryId: result.public_id,
+            fileKey: result.public_id,
             totalDocs: profile.documents.length,
         }, 201);
     } catch (err) {
@@ -168,16 +170,10 @@ const uploadProfileImage = async (req, res) => {
             return notFound(res, 'Delivery profile not found. Create profile first.');
         }
 
-        // Delete old image from Cloudinary if exists
-        if (profile.profileImage) {
-            const oldPublicId = getPublicIdFromUrl(profile.profileImage);
-            if (oldPublicId) {
-                await deleteFromCloudinary(oldPublicId).catch(() => { });
-            }
-        }
+        const oldImage = profile.profileImage;
 
-        // Upload to Cloudinary
-        const result = await uploadToCloudinary(req.file.buffer, {
+        const result = await uploadFile(req.file.buffer, {
+            contentType: req.file.mimetype,
             folder: 'getmypair/profiles',
             public_id: `delivery-${userId}-${Date.now()}`,
             resource_type: 'image',
@@ -187,10 +183,14 @@ const uploadProfileImage = async (req, res) => {
         profile.profileImage = result.secure_url;
         await profile.save();
 
-        logger.info(`Profile image uploaded to Cloudinary for delivery userId: ${userId}`);
+        if (oldImage) {
+            deleteFileByUrl(oldImage).catch(() => { });
+        }
+
+        logger.info(`Profile image uploaded for delivery userId: ${userId}`);
         return success(res, 'Profile image uploaded successfully', {
             profileImage: result.secure_url,
-            cloudinaryId: result.public_id,
+            fileKey: result.public_id,
         });
     } catch (err) {
         logger.error(`Upload delivery profile image error: ${err.message}`);

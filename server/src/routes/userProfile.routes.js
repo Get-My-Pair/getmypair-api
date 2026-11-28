@@ -53,7 +53,7 @@ router.put('/', updateProfileValidation, userProfileController.updateProfile);
 router.put('/update', updateProfileValidation, userProfileController.updateProfile);
 
 // ─────────────────────────────────────────────────────────────
-// 4. Upload Profile Image (Cloudinary)
+// 4. Upload Profile Image (S3)
 // ─────────────────────────────────────────────────────────────
 router.post('/upload-image', uploadProfileImage, userProfileController.uploadProfileImage);
 

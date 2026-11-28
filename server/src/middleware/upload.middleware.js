@@ -2,7 +2,7 @@
  * ----------------------------------------------------------------------------
  * Project    : GetMypair
  * File       : upload.middleware.js
- * Description: Multer upload – memory storage, file type/size checks for Cloudinary
+ * Description: Multer upload – memory storage, file type/size checks for file storage
  * ----------------------------------------------------------------------------
  * Developer  : C Ranjith Kumar
  * LinkedIn         : https://www.linkedin.com/in/coding-ranjith/
@@ -19,7 +19,7 @@ const multer = require('multer');
 
 /**
  * Upload middleware using multer memoryStorage
- * Files are stored in memory as Buffer, then uploaded to Cloudinary in controllers
+ * Files are stored in memory as Buffer, then uploaded via config/storage in controllers
  */
 
 // Memory storage (no disk writes - files go to req.file.buffer)
@@ -110,7 +110,7 @@ const documentFileFilter = (req, file, cb) => {
     }
 };
 
-// Upload middlewares (memoryStorage → buffer → Cloudinary in controller)
+// Upload middlewares (memoryStorage → buffer → config/storage in controller)
 const uploadProfileImageRaw = multer({
     storage: memoryStorage,
     fileFilter: profileImageFileFilter,

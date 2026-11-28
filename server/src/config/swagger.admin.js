@@ -25,7 +25,7 @@ const options = {
         description: 'Development (Local)',
       },
       {
-        url: 'https://getmypair-api.onrender.com',
+        url: config.SWAGGER_PRODUCTION_URL,
         description: 'Production',
       },
     ],

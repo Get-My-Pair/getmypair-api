@@ -484,8 +484,8 @@ void 0;
  *     summary: Upload profile image
  *     description: |
  *       Upload a profile image for the cobbler.
- *       Image is uploaded to **Cloudinary** (`getmypair/profiles` folder).
- *       If a previous image exists, it is automatically deleted from Cloudinary.
+ *       Image is uploaded to **Amazon S3** (`getmypair/profiles` folder).
+ *       If a previous image exists, it is automatically deleted from Amazon S3.
  *       **Allowed types:** JPEG, JPG, PNG, WEBP — **Max size:** 5MB.
  *       Images are auto-optimized to max 500×500px.
  *     tags: [Cobbler Profile]
@@ -505,7 +505,7 @@ void 0;
  *                 description: Profile image file (JPEG/PNG/WEBP, max 5MB)
  *     responses:
  *       200:
- *         description: Image uploaded to Cloudinary successfully
+ *         description: Image uploaded to Amazon S3 successfully
  *         content:
  *           application/json:
  *             schema:
@@ -522,8 +522,8 @@ void 0;
  *                   properties:
  *                     profileImage:
  *                       type: string
- *                       example: "https://res.cloudinary.com/xxx/image/upload/v1/getmypair/profiles/cobbler-664a1b2c-1708700000.jpg"
- *                     cloudinaryId:
+ *                       example: "https://cdn.getmypair.com/getmypair/profiles/cobbler-664a1b2c-1708700000.jpg"
+ *                     fileKey:
  *                       type: string
  *                       example: "getmypair/profiles/cobbler-664a1b2c-1708700000"
  *       400:
@@ -542,7 +542,7 @@ void 0;
  *     summary: Upload KYC document
  *     description: |
  *       Upload a KYC document for verification.
- *       Document is uploaded to **Cloudinary** (`getmypair/kyc` folder).
+ *       Document is uploaded to **Amazon S3** (`getmypair/kyc` folder).
  *       Multiple KYC documents can be uploaded. Supports images and PDF.
  *       **Allowed types:** JPEG, JPG, PNG, WEBP, PDF — **Max size:** 10MB.
  *     tags: [Cobbler Profile]
@@ -567,7 +567,7 @@ void 0;
  *                 example: "aadhaar"
  *     responses:
  *       201:
- *         description: KYC document uploaded to Cloudinary successfully
+ *         description: KYC document uploaded to Amazon S3 successfully
  *         content:
  *           application/json:
  *             schema:
@@ -584,7 +584,7 @@ void 0;
  *                   properties:
  *                     document:
  *                       $ref: '#/components/schemas/KycDocument'
- *                     cloudinaryId:
+ *                     fileKey:
  *                       type: string
  *                       example: "getmypair/kyc/kyc-664a1b2c-aadhaar-1708700000"
  *                     totalDocs:

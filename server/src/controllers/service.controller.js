@@ -17,7 +17,7 @@ const Article = require('../models/article.model');
 const UserProfile = require('../models/userProfile.model');
 const DeliveryProfile = require('../models/deliveryProfile.model');
 const CobblerProfile = require('../models/cobblerProfile.model');
-const { uploadToCloudinary } = require('../config/cloudinary');
+const { uploadFile } = require('../config/storage');
 const { success, error: errorResponse, notFound } = require('../utils/response');
 const logger = require('../utils/logger');
 const {
@@ -750,7 +750,7 @@ const submitCustomerReview = async (req, res) => {
  * POST /api/service/upload-media
  */
 /**
- * Upload service request proof image (before create) — returns Cloudinary URL for photos[] on create.
+ * Upload service request proof image (before create) — returns file URL for photos[] on create.
  * POST /api/service/upload-proof/image
  */
 const uploadServiceProofImage = async (req, res) => {
@@ -758,7 +758,8 @@ const uploadServiceProofImage = async (req, res) => {
     if (!req.file) {
       return errorResponse(res, 'No file uploaded', 400);
     }
-    const result = await uploadToCloudinary(req.file.buffer, {
+    const result = await uploadFile(req.file.buffer, {
+      contentType: req.file.mimetype,
       folder: 'getmypair/service-requests/proof',
       resource_type: 'image',
       public_id: `svc-proof-img-${Date.now()}`,
@@ -775,7 +776,7 @@ const uploadServiceProofImage = async (req, res) => {
 };
 
 /**
- * Upload service request proof video — returns Cloudinary URL for videos[] on create.
+ * Upload service request proof video — returns file URL for videos[] on create.
  * POST /api/service/upload-proof/video
  */
 const uploadServiceProofVideo = async (req, res) => {
@@ -783,7 +784,8 @@ const uploadServiceProofVideo = async (req, res) => {
     if (!req.file) {
       return errorResponse(res, 'No file uploaded', 400);
     }
-    const result = await uploadToCloudinary(req.file.buffer, {
+    const result = await uploadFile(req.file.buffer, {
+      contentType: req.file.mimetype,
       folder: 'getmypair/service-requests/proof',
       resource_type: 'video',
       public_id: `svc-proof-vid-${Date.now()}`,

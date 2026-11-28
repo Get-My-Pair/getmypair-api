@@ -282,7 +282,7 @@ async function getAccessToken({ forceRefresh = false } = {}) {
       return String(config.ZOHO_API_KEY).trim();
     }
     const err = new Error(
-      'Zoho Payments OAuth not configured. Run: node scripts/zoho-oauth.js auth-url — then add ZOHO_REFRESH_TOKEN to server/.env and Render env vars.'
+      'Zoho Payments OAuth not configured. Run: node scripts/zoho-oauth.js auth-url — then add ZOHO_REFRESH_TOKEN to server/.env (local and EC2).'
     );
     err.statusCode = 503;
     throw err;

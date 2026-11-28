@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 const DonateRequest = require('../models/donateRequest.model');
 const { success, error: errorResponse, notFound } = require('../utils/response');
 const logger = require('../utils/logger');
-const { uploadToCloudinary } = require('../config/cloudinary');
+const { uploadFile } = require('../config/storage');
 
 const mapOwner = (owner) => {
   if (!owner || !owner._id) return null;
@@ -33,7 +33,8 @@ const populate = (query) => query.populate('ownerId', 'name mobile');
 const uploadImage = async (req, res) => {
   try {
     if (!req.file) return errorResponse(res, 'No file uploaded', 400);
-    const result = await uploadToCloudinary(req.file.buffer, {
+    const result = await uploadFile(req.file.buffer, {
+      contentType: req.file.mimetype,
       folder: 'getmypair/donate-footwear',
       public_id: `donate-${req.user._id}-${Date.now()}`,
       resource_type: 'image',

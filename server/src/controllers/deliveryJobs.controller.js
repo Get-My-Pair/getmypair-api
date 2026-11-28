@@ -6,7 +6,7 @@ const AdminMaster = require('../models/adminMaster.model');
 const { success, error: errorResponse, notFound } = require('../utils/response');
 const logger = require('../utils/logger');
 const workflow = require('../services/deliveryWorkflow.service');
-const { uploadToCloudinary } = require('../config/cloudinary');
+const { uploadFile } = require('../config/storage');
 
 function memberId(req) {
   return req.adminMaster._id;
@@ -44,7 +44,7 @@ async function resolveProofPhoto(photo) {
   const base64 = value.split(',')[1];
   if (!base64) return '';
   const buf = Buffer.from(base64, 'base64');
-  const uploaded = await uploadToCloudinary(buf, { folder: 'getmypair/delivery-proofs' });
+  const uploaded = await uploadFile(buf, { folder: 'getmypair/delivery-proofs', resource_type: 'image' });
   return uploaded.secure_url || '';
 }
 

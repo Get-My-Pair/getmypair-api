@@ -18,7 +18,7 @@
 const UserProfile = require('../models/userProfile.model');
 const { success, error: errorResponse, notFound } = require('../utils/response');
 const logger = require('../utils/logger');
-const { uploadToCloudinary, deleteFromCloudinary, getPublicIdFromUrl } = require('../config/cloudinary');
+const { uploadFile, deleteFileByUrl } = require('../config/storage');
 const {
     SELF_PROFILE_ID,
     normalizeActiveProfileId,
@@ -148,16 +148,10 @@ const uploadProfileImage = async (req, res) => {
             return notFound(res, 'User profile not found. Create profile first.');
         }
 
-        // Delete old image from Cloudinary if exists
-        if (profile.profileImage) {
-            const oldPublicId = getPublicIdFromUrl(profile.profileImage);
-            if (oldPublicId) {
-                await deleteFromCloudinary(oldPublicId).catch(() => { });
-            }
-        }
+        const oldImage = profile.profileImage;
 
-        // Upload to Cloudinary
-        const result = await uploadToCloudinary(req.file.buffer, {
+        const result = await uploadFile(req.file.buffer, {
+            contentType: req.file.mimetype,
             folder: 'getmypair/profiles',
             public_id: `user-${userId}-${Date.now()}`,
             resource_type: 'image',
@@ -167,10 +161,14 @@ const uploadProfileImage = async (req, res) => {
         profile.profileImage = result.secure_url;
         await profile.save();
 
-        logger.info(`Profile image uploaded to Cloudinary for userId: ${userId}`);
+        if (oldImage) {
+            deleteFileByUrl(oldImage).catch(() => { });
+        }
+
+        logger.info(`Profile image uploaded for userId: ${userId}`);
         return success(res, 'Profile image uploaded successfully', {
             profileImage: result.secure_url,
-            cloudinaryId: result.public_id,
+            fileKey: result.public_id,
         });
     } catch (err) {
         logger.error(`Upload profile image error: ${err.message}`);
@@ -394,10 +392,7 @@ const deleteFamilyMember = async (req, res) => {
         }
 
         if (member.profileImage) {
-            const oldPublicId = getPublicIdFromUrl(member.profileImage);
-            if (oldPublicId) {
-                await deleteFromCloudinary(oldPublicId).catch(() => { });
-            }
+            await deleteFileByUrl(member.profileImage).catch(() => { });
         }
 
         if (String(profile.activeProfileId) === String(memberId)) {
@@ -489,14 +484,10 @@ const uploadFamilyMemberImage = async (req, res) => {
             return notFound(res, 'Family member not found');
         }
 
-        if (member.profileImage) {
-            const oldPublicId = getPublicIdFromUrl(member.profileImage);
-            if (oldPublicId) {
-                await deleteFromCloudinary(oldPublicId).catch(() => { });
-            }
-        }
+        const oldImage = member.profileImage;
 
-        const result = await uploadToCloudinary(req.file.buffer, {
+        const result = await uploadFile(req.file.buffer, {
+            contentType: req.file.mimetype,
             folder: 'getmypair/profiles',
             public_id: `user-${userId}-family-${memberId}-${Date.now()}`,
             resource_type: 'image',
@@ -505,6 +496,10 @@ const uploadFamilyMemberImage = async (req, res) => {
 
         member.profileImage = result.secure_url;
         await profile.save();
+
+        if (oldImage) {
+            deleteFileByUrl(oldImage).catch(() => { });
+        }
 
         logger.info(`Family member image uploaded for userId: ${userId}, memberId: ${memberId}`);
         return success(res, 'Family member image uploaded successfully', {

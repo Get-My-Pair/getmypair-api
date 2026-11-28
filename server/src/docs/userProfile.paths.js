@@ -186,8 +186,8 @@ void 0;
  *     summary: Upload profile image
  *     description: |
  *       Upload a profile image for the authenticated user.
- *       Image is uploaded to **Cloudinary** (`getmypair/profiles` folder).
- *       If a previous image exists, it is automatically deleted from Cloudinary.
+ *       Image is uploaded to **Amazon S3** (`getmypair/profiles` folder).
+ *       If a previous image exists, it is automatically deleted from Amazon S3.
  *       **Allowed types:** JPEG, JPG, PNG, WEBP — **Max:** 5MB.
  *       Images are auto-optimized to max 500×500px.
  *     tags: [User Profile]
@@ -207,7 +207,7 @@ void 0;
  *                 description: Profile image file (JPEG/PNG/WEBP, max 5MB)
  *     responses:
  *       200:
- *         description: Image uploaded to Cloudinary successfully
+ *         description: Image uploaded to Amazon S3 successfully
  *         content:
  *           application/json:
  *             schema:
@@ -224,8 +224,8 @@ void 0;
  *                   properties:
  *                     profileImage:
  *                       type: string
- *                       example: "https://res.cloudinary.com/xxx/image/upload/v1/getmypair/profiles/user-664a1b2c-1708700000.jpg"
- *                     cloudinaryId:
+ *                       example: "https://cdn.getmypair.com/getmypair/profiles/user-664a1b2c-1708700000.jpg"
+ *                     fileKey:
  *                       type: string
  *                       example: "getmypair/profiles/user-664a1b2c-1708700000"
  *       400:

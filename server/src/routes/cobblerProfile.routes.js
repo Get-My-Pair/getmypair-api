@@ -83,12 +83,12 @@ router.put('/tools-needed', updateToolsNeededValidation, cobblerProfileControlle
 router.put('/bank', updateBankValidation, cobblerProfileController.updateBankDetails);
 
 // ─────────────────────────────────────────────────────────────
-// 8. Upload Profile Image (Cloudinary)
+// 8. Upload Profile Image (S3)
 // ─────────────────────────────────────────────────────────────
 router.post('/upload-image', uploadProfileImage, cobblerProfileController.uploadProfileImage);
 
 // ─────────────────────────────────────────────────────────────
-// 9. Upload KYC Document (Cloudinary)
+// 9. Upload KYC Document (S3)
 // ─────────────────────────────────────────────────────────────
 router.post('/upload-doc', uploadKycDoc, cobblerProfileController.uploadKycDoc);
 

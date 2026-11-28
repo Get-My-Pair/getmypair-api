@@ -15,8 +15,15 @@
  * ----------------------------------------------------------------------------
  */
 
+const path = require('path');
 const winston = require('winston');
 const config = require('../config/env');
+
+const LOG_DIR = path.resolve(__dirname, '../../logs');
+// Size-capped files so a long-running EC2 instance never fills its disk.
+const rotation = { maxsize: 10 * 1024 * 1024, maxFiles: 5, tailable: true };
+// ANSI colours only on a real terminal, not in PM2 log files.
+const consoleFormats = process.stdout.isTTY ? [winston.format.colorize()] : [];
 
 const logger = winston.createLogger({
   level: config.LOG_LEVEL,
@@ -31,7 +38,7 @@ const logger = winston.createLogger({
     // Write all logs to console
     new winston.transports.Console({
       format: winston.format.combine(
-        winston.format.colorize(),
+        ...consoleFormats,
         winston.format.printf(
           ({ timestamp, level, message, ...meta }) => {
             return `${timestamp} [${level}]: ${message} ${
@@ -43,12 +50,14 @@ const logger = winston.createLogger({
     }),
     // Write all logs with level 'error' and below to error.log
     new winston.transports.File({
-      filename: 'logs/error.log',
+      filename: path.join(LOG_DIR, 'error.log'),
       level: 'error',
+      ...rotation,
     }),
     // Write all logs to combined.log
     new winston.transports.File({
-      filename: 'logs/combined.log',
+      filename: path.join(LOG_DIR, 'combined.log'),
+      ...rotation,
     }),
   ],
 });

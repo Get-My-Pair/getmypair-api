@@ -5,7 +5,7 @@ const RentRequest = require('../models/rentRequest.model');
 const { success, error: errorResponse, notFound } = require('../utils/response');
 const paymentService = require('../services/payment.service');
 const logger = require('../utils/logger');
-const { uploadToCloudinary } = require('../config/cloudinary');
+const { uploadFile } = require('../config/storage');
 
 const DURATION_LABELS = {
   week: '1 week',
@@ -86,7 +86,8 @@ const populateRequest = (query) =>
 const uploadImage = async (req, res) => {
   try {
     if (!req.file) return errorResponse(res, 'No file uploaded', 400);
-    const result = await uploadToCloudinary(req.file.buffer, {
+    const result = await uploadFile(req.file.buffer, {
+      contentType: req.file.mimetype,
       folder: 'getmypair/rent-footwear',
       public_id: `rent-${req.user._id}-${Date.now()}`,
       resource_type: 'image',

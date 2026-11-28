@@ -52,7 +52,7 @@ Spelling is **COBBER_APP** (not COBBLER_APP). Invalid or missing values on compl
         description: 'Development (Local)',
       },
       {
-        url: 'https://getmypair-api.onrender.com',
+        url: config.SWAGGER_PRODUCTION_URL,
         description: 'Production',
       },
     ],
@@ -171,7 +171,7 @@ Spelling is **COBBER_APP** (not COBBLER_APP). Invalid or missing values on compl
             name: { type: 'string', example: 'John Doe' },
             phone: { type: 'string', example: '9876543210' },
             email: { type: 'string', example: 'john@example.com' },
-            profileImage: { type: 'string', example: 'https://res.cloudinary.com/xxx/image/upload/v1/getmypair/profiles/user-xxx.jpg' },
+            profileImage: { type: 'string', example: 'https://cdn.getmypair.com/getmypair/profiles/user-xxx.jpg' },
             householdType: {
               type: 'string',
               enum: ['just_me', 'with_partner', 'with_children', 'with_elder'],
@@ -236,7 +236,7 @@ Spelling is **COBBER_APP** (not COBBLER_APP). Invalid or missing values on compl
           properties: {
             _id: { type: 'string', example: '664a1b2c3d4e5f6a7b8c9d11' },
             docType: { type: 'string', enum: ['aadhaar', 'pan', 'voter_id', 'driving_license', 'other'], example: 'aadhaar' },
-            docUrl: { type: 'string', example: 'https://res.cloudinary.com/xxx/image/upload/v1/getmypair/kyc/kyc-xxx.jpg' },
+            docUrl: { type: 'string', example: 'https://cdn.getmypair.com/getmypair/kyc/kyc-xxx.jpg' },
             uploadedAt: { type: 'string', format: 'date-time' },
           },
         },
@@ -249,7 +249,7 @@ Spelling is **COBBER_APP** (not COBBLER_APP). Invalid or missing values on compl
             userId: { type: 'string', example: '664a1b2c3d4e5f6a7b8c9d01' },
             name: { type: 'string', example: 'Raju Cobbler' },
             phone: { type: 'string', example: '9876543210' },
-            profileImage: { type: 'string', example: 'https://res.cloudinary.com/xxx/image/upload/v1/getmypair/profiles/cobbler-xxx.jpg' },
+            profileImage: { type: 'string', example: 'https://cdn.getmypair.com/getmypair/profiles/cobbler-xxx.jpg' },
             darkStoreId: {
               type: 'string',
               nullable: true,
@@ -302,7 +302,7 @@ Spelling is **COBBER_APP** (not COBBLER_APP). Invalid or missing values on compl
           properties: {
             _id: { type: 'string', example: '664a1b2c3d4e5f6a7b8c9d12' },
             docType: { type: 'string', enum: ['aadhaar', 'pan', 'driving_license', 'vehicle_rc', 'insurance', 'other'], example: 'driving_license' },
-            docUrl: { type: 'string', example: 'https://res.cloudinary.com/xxx/image/upload/v1/getmypair/documents/doc-xxx.jpg' },
+            docUrl: { type: 'string', example: 'https://cdn.getmypair.com/getmypair/documents/doc-xxx.jpg' },
             uploadedAt: { type: 'string', format: 'date-time' },
           },
         },
@@ -315,7 +315,7 @@ Spelling is **COBBER_APP** (not COBBLER_APP). Invalid or missing values on compl
             userId: { type: 'string', example: '664a1b2c3d4e5f6a7b8c9d01' },
             name: { type: 'string', example: 'Suresh Kumar' },
             phone: { type: 'string', example: '9876543210' },
-            profileImage: { type: 'string', example: 'https://res.cloudinary.com/xxx/image/upload/v1/getmypair/profiles/delivery-xxx.jpg' },
+            profileImage: { type: 'string', example: 'https://cdn.getmypair.com/getmypair/profiles/delivery-xxx.jpg' },
             vehicleType: { type: 'string', enum: ['bicycle', 'bike', 'scooter', 'auto', 'car', 'van', 'other'], example: 'bike' },
             vehicleNumber: { type: 'string', example: 'DL01AB1234' },
             documents: { type: 'array', items: { $ref: '#/components/schemas/DeliveryDocument' } },
@@ -373,7 +373,7 @@ Spelling is **COBBER_APP** (not COBBLER_APP). Invalid or missing values on compl
             images: {
               type: 'array',
               items: { type: 'string', format: 'uri' },
-              example: ['https://res.cloudinary.com/xxx/image/upload/v1/getmypair/articles/shoe1.jpg'],
+              example: ['https://cdn.getmypair.com/getmypair/articles/shoe1.jpg'],
             },
             createdAt: { type: 'string', format: 'date-time' },
             updatedAt: { type: 'string', format: 'date-time' },
@@ -573,7 +573,7 @@ Spelling is **COBBER_APP** (not COBBLER_APP). Invalid or missing values on compl
             totalPages: { type: 'integer', example: 3 },
           },
         },
-        CloudinaryUploadResponse: {
+        FileUploadResponse: {
           type: 'object',
           properties: {
             success: { type: 'boolean', example: true },
@@ -581,8 +581,8 @@ Spelling is **COBBER_APP** (not COBBLER_APP). Invalid or missing values on compl
             data: {
               type: 'object',
               properties: {
-                profileImage: { type: 'string', example: 'https://res.cloudinary.com/xxx/image/upload/v1/getmypair/profiles/user-xxx.jpg' },
-                cloudinaryId: { type: 'string', example: 'getmypair/profiles/user-xxx-1234567890' },
+                profileImage: { type: 'string', example: 'https://cdn.getmypair.com/getmypair/profiles/user-xxx.jpg' },
+                fileKey: { type: 'string', example: 'getmypair/profiles/user-xxx-1234567890.jpg' },
               },
             },
           },

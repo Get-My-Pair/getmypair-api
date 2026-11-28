@@ -113,7 +113,7 @@ void 0;
  *     summary: Upload service proof image
  *     description: |
  *       Uploads a proof image when creating a service request.
- *       Returns a Cloudinary URL to include in `photos` when calling `POST /api/service/create`.
+ *       Returns a file URL to include in `photos` when calling `POST /api/service/create`.
  *     tags: [Service Requests]
  *     security:
  *       - bearerAuth: []
@@ -148,7 +148,7 @@ void 0;
  *     summary: Upload service proof video
  *     description: |
  *       Uploads a proof video when creating a service request.
- *       Returns a Cloudinary URL to include in `videos` when calling `POST /api/service/create`.
+ *       Returns a file URL to include in `videos` when calling `POST /api/service/create`.
  *     tags: [Service Requests]
  *     security:
  *       - bearerAuth: []

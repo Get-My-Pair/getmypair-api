@@ -172,7 +172,7 @@ void 0;
  *     summary: Upload article image
  *     description: |
  *       Upload an image for an existing article (shoe).
- *       Image is stored in **Cloudinary** (`getmypair/articles` folder).
+ *       Image is stored in **Amazon S3** (`getmypair/articles` folder).
  *       **Required:** multipart field **file** (image) and **articleId** (body or query).
  *       **Allowed types:** JPEG, PNG, WEBP, GIF, etc. — **Max:** 5MB.
  *       The new image URL is appended to the article's **images** array.
@@ -215,7 +215,7 @@ void 0;
  *                     imageUrl:
  *                       type: string
  *                       format: uri
- *                       example: "https://res.cloudinary.com/xxx/image/upload/v1/getmypair/articles/article-xxx.jpg"
+ *                       example: "https://cdn.getmypair.com/getmypair/articles/article-xxx.jpg"
  *                     articleId:
  *                       type: string
  *                       example: "664a1b2c3d4e5f6a7b8c9d20"
@@ -419,7 +419,7 @@ void 0;
  *   delete:
  *     summary: Delete article
  *     description: |
- *       Delete an article (shoe) and remove its images from Cloudinary. **Validates owner** — only the owning user can delete.
+ *       Delete an article (shoe) and remove its images from storage. **Validates owner** — only the owning user can delete.
  *     tags: [Articles]
  *     security:
  *       - bearerAuth: []

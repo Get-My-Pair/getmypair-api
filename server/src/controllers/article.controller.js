@@ -10,7 +10,7 @@ const Article = require('../models/article.model');
 const UserProfile = require('../models/userProfile.model');
 const { success, error: errorResponse, notFound } = require('../utils/response');
 const logger = require('../utils/logger');
-const { uploadToCloudinary, deleteFromCloudinary, getPublicIdFromUrl } = require('../config/cloudinary');
+const { uploadFile, deleteFileByUrl } = require('../config/storage');
 const removeBgService = require('../services/removeBg.service');
 const {
   resolveActiveProfileIdForRequest,
@@ -163,7 +163,7 @@ const updateArticle = async (req, res) => {
 };
 
 /**
- * Delete article (verify owner, delete record, remove images from Cloudinary)
+ * Delete article (verify owner, delete record, remove images from storage)
  * DELETE /api/articles/delete/:articleId
  */
 const deleteArticle = async (req, res) => {
@@ -177,14 +177,13 @@ const deleteArticle = async (req, res) => {
     }
 
     const imageUrls = article.images || [];
-    for (const url of imageUrls) {
-      const publicId = getPublicIdFromUrl(url);
-      if (publicId) {
-        await deleteFromCloudinary(publicId, 'image').catch((e) => {
-          logger.warn(`Cloudinary delete failed for ${publicId}: ${e.message}`);
-        });
-      }
-    }
+    await Promise.all(
+      imageUrls.map((url) =>
+        deleteFileByUrl(url).catch((e) => {
+          logger.warn(`Image delete failed for ${url}: ${e.message}`);
+        })
+      )
+    );
 
     await Article.deleteOne({ _id: articleId, ownerId });
     logger.info(`Article deleted: ${articleId} by owner ${ownerId}`);
@@ -219,7 +218,8 @@ const uploadArticleImage = async (req, res) => {
       return notFound(res, 'Article not found');
     }
 
-    const result = await uploadToCloudinary(req.file.buffer, {
+    const result = await uploadFile(req.file.buffer, {
+      contentType: req.file.mimetype,
       folder: 'getmypair/articles',
       public_id: `article-${articleId}-${Date.now()}`,
       resource_type: 'image',

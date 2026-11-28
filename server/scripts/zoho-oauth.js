@@ -144,7 +144,7 @@ async function exchangeSelfClientCode(code) {
   console.log(`ZOHO_CLIENT_SECRET=${clientSecret}`);
   console.log(`ZOHO_REFRESH_TOKEN=${body.refresh_token}`);
   console.log('ZOHO_PAYMENTS_MOCK=false');
-  console.log('\nAlso add these to Render environment variables, then redeploy.');
+  console.log('\nAlso add these to server/.env on the EC2 server, then run: npm run pm2:reload');
   console.log('\nVerify with: node scripts/zoho-oauth.js test');
 }
 
@@ -179,7 +179,7 @@ async function exchangeCode(code) {
   console.log('\nSaved to server/.env:\n');
   console.log(`ZOHO_REFRESH_TOKEN=${body.refresh_token}`);
   console.log('ZOHO_PAYMENTS_MOCK=false');
-  console.log('\nAlso add ZOHO_REFRESH_TOKEN to Render environment variables, then redeploy.');
+  console.log('\nAlso add ZOHO_REFRESH_TOKEN to server/.env on the EC2 server, then run: npm run pm2:reload');
   console.log('\nVerify with: node scripts/zoho-oauth.js test');
 }
 

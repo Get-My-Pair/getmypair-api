@@ -9,7 +9,7 @@ const config = require('../config/env');
 const { success, error: errorResponse } = require('../utils/response');
 const logger = require('../utils/logger');
 const emailService = require('../services/email.service');
-const { uploadToCloudinary } = require('../config/cloudinary');
+const { uploadFile } = require('../config/storage');
 
 const SALT_ROUNDS = 12;
 const PASSWORD_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%';
@@ -82,7 +82,7 @@ async function resolvePhotoUrl(photo, existing = '') {
   if (!base64) return existing || '';
   try {
     const buf = Buffer.from(base64, 'base64');
-    const uploaded = await uploadToCloudinary(buf, { folder: 'getmypair/delivery-members' });
+    const uploaded = await uploadFile(buf, { folder: 'getmypair/delivery-members', resource_type: 'image' });
     return uploaded.secure_url || existing || '';
   } catch (err) {
     logger.warn(`Delivery member photo upload skipped: ${err.message}`);

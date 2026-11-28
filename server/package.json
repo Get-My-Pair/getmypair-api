@@ -9,7 +9,12 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "fix-index": "node src/scripts/fix-email-index.js"
+    "fix-index": "node src/scripts/fix-email-index.js",
+    "pm2:start": "pm2 start ecosystem.config.js --env production",
+    "pm2:reload": "pm2 reload ecosystem.config.js --env production --update-env"
+  },
+  "engines": {
+    "node": ">=20"
   },
   "keywords": [
     "api",
@@ -21,8 +26,8 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1179.0",
     "bcryptjs": "^2.4.3",
-    "cloudinary": "^1.41.3",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
     "express": "^4.18.2",
@@ -33,9 +38,9 @@
     "mongoose": "^7.6.3",
     "morgan": "^1.10.0",
     "multer": "^2.0.2",
-    "multer-storage-cloudinary": "^4.0.0",
     "nodemailer": "^6.9.7",
     "resend": "^6.18.1",
+    "sharp": "^0.35.5",
     "swagger-jsdoc": "^6.2.8",
     "swagger-ui-express": "^5.0.1",
     "winston": "^3.11.0"

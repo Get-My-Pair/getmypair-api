@@ -3,7 +3,7 @@ const ThriftProduct = require('../models/thriftProduct.model');
 const { CATEGORIES, GENDERS, CONDITIONS } = require('../models/thriftProduct.model');
 const ThriftOrder = require('../models/thriftOrder.model');
 const { success, error: errorResponse, notFound } = require('../utils/response');
-const { uploadToCloudinary } = require('../config/cloudinary');
+const { uploadFile } = require('../config/storage');
 const paymentService = require('../services/payment.service');
 const logger = require('../utils/logger');
 
@@ -36,7 +36,8 @@ async function storeImage(value) {
     throw err;
   }
   try {
-    const uploaded = await uploadToCloudinary(buffer, {
+    const uploaded = await uploadFile(buffer, {
+      contentType: match[1],
       folder: 'getmypair/thrift',
       resource_type: 'image',
     });

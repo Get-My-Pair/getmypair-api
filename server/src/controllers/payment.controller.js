@@ -240,10 +240,10 @@ const paymentCallback = async (req, res) => {
 <body style="font-family:system-ui;padding:24px;max-width:720px;margin:0 auto;line-height:1.5;">
   <h1 style="color:#0d7a3f;">Zoho OAuth connected</h1>
   <p>Refresh token received. Payments will work on this server instance immediately.</p>
-  <p><strong>Persist on Render:</strong> open Render → Environment → add:</p>
+  <p><strong>Persist on the server:</strong> add to <code>server/.env</code> on EC2:</p>
   <pre style="background:#f4f4f4;padding:12px;overflow:auto;word-break:break-all;">ZOHO_REFRESH_TOKEN=${safeToken}
 ZOHO_PAYMENTS_MOCK=false</pre>
-  <p>Then redeploy so the token survives restarts.</p>
+  <p>Then run <code>npm run pm2:reload</code> so the token survives restarts.</p>
   <p>Verify locally: <code>node scripts/zoho-oauth.js test</code></p>
 </body></html>`);
       } catch (oauthErr) {

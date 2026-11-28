@@ -7,7 +7,7 @@ Step-by-step guide to configure **live Zoho Pay** for GetMyPair API.
 | Region | India (`.in`) |
 | Accounts URL | `https://accounts.zoho.in` |
 | Payments API | `https://payments.zoho.in/api/v1` |
-| Callback URL | `https://getmypair-api.onrender.com/api/payment/callback` |
+| Callback URL | `https://api.getmypair.com/api/payment/callback` |
 | Helper script | `server/scripts/zoho-oauth.js` |
 
 ---
@@ -35,8 +35,8 @@ ZOHO_ACCOUNTS_URL=https://accounts.zoho.in
 ZOHO_PAYMENTS_BASE_URL=https://payments.zoho.in/api/v1
 
 # Callback (same URL for OAuth and customer return after checkout)
-ZOHO_REDIRECT_URI=https://getmypair-api.onrender.com/api/payment/callback
-ZOHO_PAYMENT_RETURN_URL=https://getmypair-api.onrender.com/api/payment/callback
+ZOHO_REDIRECT_URI=https://api.getmypair.com/api/payment/callback
+ZOHO_PAYMENT_RETURN_URL=https://api.getmypair.com/api/payment/callback
 
 # Webhooks & signing (from Zoho Payments → Settings → Developer Space)
 # Use the webhook *signing key* (not ZOHO_API_KEY). Header: X-Zoho-Webhook-Signature
@@ -49,10 +49,10 @@ ZOHO_API_KEY=
 # Local testing without Zoho
 ZOHO_PAYMENTS_MOCK=false
 
-API_PUBLIC_BASE_URL=https://getmypair-api.onrender.com
+API_PUBLIC_BASE_URL=https://api.getmypair.com
 ```
 
-Copy the same Zoho variables to **Render → Environment** and redeploy after changes.
+Copy the same Zoho variables to `server/.env` on the EC2 server and run `npm run pm2:reload` after changes.
 
 ---
 
@@ -130,7 +130,7 @@ Use when you prefer redirect-based setup with an **ORG** client.
 2. Create client **GetMyPair API**
 3. **Authorized Redirect URI:**
    ```
-   https://getmypair-api.onrender.com/api/payment/callback
+   https://api.getmypair.com/api/payment/callback
    ```
 
 ### 2. Update `.env` with ORG Client ID + Secret
@@ -174,7 +174,7 @@ Or deploy latest API — `/api/payment/callback` auto-exchanges OAuth redirects.
 | `invalid_code` | Grant code expired (>3 min) or already used | Generate new code and exchange immediately |
 | `Not An Authorized User` | Wrong scope (`ZohoCheckout` instead of `ZohoPay`) | Regenerate grant code with `ZohoPay.payments.*` scopes |
 | `payments_not_enabled` | Zoho account not activated for collections | Complete KYC in Zoho Payments; email support@zohopayments.com with account ID |
-| OAuth works, test fails on Render | Env vars not set on Render | Copy all `ZOHO_*` vars to Render and redeploy |
+| OAuth works, test fails on EC2 | Env vars not set on the server | Copy all `ZOHO_*` vars to `server/.env` on EC2 and run `npm run pm2:reload` |
 
 ---
 
@@ -233,7 +233,7 @@ Official test environment: [Sandbox overview](https://www.zoho.com/in/payments/d
 
 ### Sandbox `.env` template
 
-Copy `server/.env.sandbox.example` to `.env` (or use a separate Render **staging** service) and fill sandbox values from [paymentssandbox.zoho.in](https://paymentssandbox.zoho.in/):
+Copy `server/.env.sandbox.example` to `.env` (or use a separate **staging** server) and fill sandbox values from [paymentssandbox.zoho.in](https://paymentssandbox.zoho.in/):
 
 ```env
 ZOHO_PAYMENTS_MOCK=false
@@ -242,8 +242,8 @@ ZOHO_ACCOUNT_ID=<sandbox account id>
 ZOHO_CLIENT_ID=<sandbox self client id>
 ZOHO_CLIENT_SECRET=<sandbox self client secret>
 ZOHO_REFRESH_TOKEN=<sandbox refresh token>
-ZOHO_REDIRECT_URI=https://getmypair-api.onrender.com/api/payment/callback
-ZOHO_PAYMENT_RETURN_URL=https://getmypair-api.onrender.com/api/payment/callback
+ZOHO_REDIRECT_URI=https://api.getmypair.com/api/payment/callback
+ZOHO_PAYMENT_RETURN_URL=https://api.getmypair.com/api/payment/callback
 ZOHO_ACCOUNTS_URL=https://accounts.zoho.in
 ```
 
@@ -293,7 +293,7 @@ When Zoho enables live payments:
 
 ---
 
-## Render deployment checklist
+## EC2 deployment checklist
 
 - [ ] `ZOHO_CLIENT_ID`
 - [ ] `ZOHO_CLIENT_SECRET`
@@ -304,7 +304,7 @@ When Zoho enables live payments:
 - [ ] `ZOHO_WEBHOOK_SECRET`
 - [ ] `ZOHO_SIGNING_KEY`
 - [ ] `ZOHO_PAYMENTS_MOCK=false`
-- [ ] `API_PUBLIC_BASE_URL=https://getmypair-api.onrender.com`
+- [ ] `API_PUBLIC_BASE_URL=https://api.getmypair.com`
 - [ ] Redeploy after env changes
 - [ ] `node scripts/zoho-oauth.js test` passes (after Zoho enables payments)
 
@@ -345,4 +345,4 @@ When Zoho enables live payments:
 
 **No major code changes required** for sandbox — env + credentials only. Sandbox OAuth script and docs updated in `server/scripts/zoho-oauth.js` and this file.
 
-**Before production go-live:** Copy live `ZOHO_*` vars to Render, `ZOHO_PAYMENTS_MOCK=false`, confirm `node scripts/zoho-oauth.js test` passes after Zoho enables the account.
+**Before production go-live:** Copy live `ZOHO_*` vars to `server/.env` on EC2, `ZOHO_PAYMENTS_MOCK=false`, confirm `node scripts/zoho-oauth.js test` passes after Zoho enables the account.
