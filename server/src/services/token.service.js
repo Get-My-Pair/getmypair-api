@@ -1,3 +1,20 @@
+/**
+ * ----------------------------------------------------------------------------
+ * Project    : GetMypair
+ * File       : token.service.js
+ * Description: JWT token service – generate/verify access & refresh, session management
+ * ----------------------------------------------------------------------------
+ * Developer  : C Ranjith Kumar
+ * LinkedIn         : https://www.linkedin.com/in/coding-ranjith/
+ * Personal GitHub  : https://github.com/CodingRanjith
+ * Project GitHub   : https://github.com/Ranjithgmp
+ * Personal Email   : ranjith.c96me@gmail.com
+ * Project Email    : ranjith.kumar@getmypair.com
+ * ----------------------------------------------------------------------------
+ * Last modified : 2025-03-03
+ * ----------------------------------------------------------------------------
+ */
+
 const Session = require('../models/session.model');
 const {
   generateAccessToken,
@@ -17,11 +34,11 @@ const logger = require('../utils/logger');
  */
 const createSession = async (user, deviceInfo, ipAddress, userAgent) => {
   try {
-    // Generate tokens
+    // Generate tokens - JWT contains userId, role, expiry for backend authorization
+    const roleName = user.role?.name || (typeof user.role === 'string' ? user.role : null);
     const accessTokenPayload = {
       userId: user._id.toString(),
-      mobile: user.mobile,
-      role: user.role,
+      role: roleName,
     };
 
     const refreshTokenPayload = {
@@ -31,9 +48,16 @@ const createSession = async (user, deviceInfo, ipAddress, userAgent) => {
     const accessToken = generateAccessToken(accessTokenPayload);
     const refreshToken = generateRefreshToken(refreshTokenPayload);
 
+<<<<<<< HEAD
+    // Session expiry: 7 days (matches refresh token lifetime)
+    const sessionExpireDays = 7;
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + sessionExpireDays);
+=======
     // Calculate expiration (match refresh token: 7 days)
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + 7);
+>>>>>>> origin/main
 
     // Create session (tokens will be hashed by pre-save hook)
     const session = new Session({
@@ -48,10 +72,16 @@ const createSession = async (user, deviceInfo, ipAddress, userAgent) => {
 
     await session.save();
 
+    // expiresIn = access token TTL (5 min) for client to know when to refresh
+    const accessTokenExpireSeconds = 5 * 60;
     return {
       accessToken,
       refreshToken,
+<<<<<<< HEAD
+      expiresIn: accessTokenExpireSeconds,
+=======
       expiresIn: 15 * 60, // access token: 15 minutes in seconds
+>>>>>>> origin/main
       session,
     };
   } catch (error) {
@@ -93,10 +123,10 @@ const refreshAccessToken = async (refreshToken) => {
     }
 
     // Generate new access token
+    const roleName = user.role?.name || (typeof user.role === 'string' ? user.role : null);
     const accessTokenPayload = {
       userId: user._id.toString(),
-      mobile: user.mobile,
-      role: user.role,
+      role: roleName,
     };
 
     const accessToken = generateAccessToken(accessTokenPayload);
@@ -108,7 +138,11 @@ const refreshAccessToken = async (refreshToken) => {
 
     return {
       accessToken,
+<<<<<<< HEAD
+      expiresIn: 5 * 60, // 5 min (access token TTL)
+=======
       expiresIn: 15 * 60, // access token: 15 minutes in seconds
+>>>>>>> origin/main
       userId: user._id.toString(),
     };
   } catch (error) {

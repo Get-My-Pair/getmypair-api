@@ -1,7 +1,28 @@
+/**
+ * ----------------------------------------------------------------------------
+ * Project    : GetMypair
+ * File       : auth.controller.js
+ * Description: Auth endpoints – send OTP, verify OTP, complete profile, refresh, logout, me
+ * ----------------------------------------------------------------------------
+ * Developer  : C Ranjith Kumar
+ * LinkedIn         : https://www.linkedin.com/in/coding-ranjith/
+ * Personal GitHub  : https://github.com/CodingRanjith
+ * Project GitHub   : https://github.com/Ranjithgmp
+ * Personal Email   : ranjith.c96me@gmail.com
+ * Project Email    : ranjith.kumar@getmypair.com
+ * ----------------------------------------------------------------------------
+ * Last modified : 2025-03-03
+ * ----------------------------------------------------------------------------
+ */
+
 const authService = require('../services/auth.service');
 const { success, error: errorResponse } = require('../utils/response');
 const { t } = require('../utils/i18n');
 const logger = require('../utils/logger');
+const User = require('../models/user.model');
+const { getRoleFromAppSource } = require('../config/roles');
+const { getAppSourceHeader } = require('../middleware/appSource.middleware');
+const { resolveClientPlatform } = require('../utils/clientPlatform');
 
 /**
  * Send OTP to mobile number
@@ -12,12 +33,89 @@ const sendOTP = async (req, res) => {
     const { mobile } = req.body;
     const ipAddress = req.ip || req.connection.remoteAddress;
     const userAgent = req.get('user-agent') || 'unknown';
+    const rawAppSource = getAppSourceHeader(req) || 'USER_APP';
+    const appSource = String(rawAppSource).trim().toUpperCase();
 
-    const result = await authService.sendOTP(mobile, ipAddress, userAgent);
+    // Normalize mobile (match auth.service sendOTP logic)
+    let normalizedMobile = mobile;
+    if (mobile) {
+      const raw = String(mobile).trim();
+      if (raw.startsWith('+')) {
+        normalizedMobile = raw;
+      } else {
+        const digits = raw.replace(/\D/g, '');
+        if (digits.length === 10) normalizedMobile = `+91${digits}`;
+        else if (digits.length === 12 && digits.startsWith('91')) {
+          normalizedMobile = `+${digits}`;
+        } else {
+          normalizedMobile = `+91${digits}`;
+        }
+      }
+    }
 
+<<<<<<< HEAD
+    // If this mobile already belongs to a user with a different app role,
+    // block OTP and show a clear error instead of creating a conflicting account.
+    // Example: number already used in Cobbler app, now trying to register in User app.
+    if (mobile) {
+      let existingUser = await User.findOne({ mobile: normalizedMobile }).populate('role');
+      if (!existingUser && mobile !== normalizedMobile) {
+        existingUser = await User.findOne({ mobile }).populate('role');
+      }
+
+      if (existingUser) {
+        let existingRoleName = existingUser.role?.name || existingUser.role;
+        if (existingRoleName && typeof existingRoleName === 'object') {
+          existingRoleName = existingRoleName.name;
+        }
+        existingRoleName = existingRoleName
+          ? String(existingRoleName).trim().toUpperCase()
+          : null;
+
+        let desiredRoleName = null;
+        try {
+          desiredRoleName = getRoleFromAppSource(appSource);
+        } catch (_) {
+          desiredRoleName = null;
+        }
+        if (desiredRoleName) {
+          desiredRoleName = String(desiredRoleName).trim().toUpperCase();
+        }
+
+        // If the existing role is different from the role implied by this app,
+        // do not generate OTP – inform the user that this mobile is already registered.
+        if (existingRoleName && desiredRoleName && existingRoleName !== desiredRoleName) {
+          return errorResponse(
+            res,
+            'This mobile number is already registered in another GetMyPair app (user or cobbler). Please use a different number.',
+            400
+          );
+        }
+      }
+    }
+
+    const clientPlatform = resolveClientPlatform(req);
+    const androidSmsHash = String(req.body.androidSmsHash || '').trim();
+    const result = await authService.sendOTP(
+      mobile,
+      ipAddress,
+      userAgent,
+      clientPlatform,
+      androidSmsHash
+    );
+
+    const responseData = {
+=======
     return success(res, t('otp_sent', req.locale), {
+>>>>>>> origin/main
       expiresIn: result.expiresIn,
-    });
+    };
+    // Web Dev OTP only: include OTP for Flutter web popup. Android never gets this.
+    if (result.otp) {
+      responseData.otp = String(result.otp);
+    }
+
+    return success(res, 'OTP sent successfully', responseData);
   } catch (err) {
     const AuditLog = require('../models/auditLog.model');
     // Log failed OTP send attempt
@@ -31,7 +129,7 @@ const sendOTP = async (req, res) => {
       details: { mobile: req.body.mobile },
     });
     logger.error(`Send OTP error: ${err.message}`);
-    return errorResponse(res, err.message, 400);
+    return errorResponse(res, err.message, err.statusCode || 400);
   }
 };
 
@@ -41,19 +139,34 @@ const sendOTP = async (req, res) => {
  */
 const verifyOTP = async (req, res) => {
   try {
-    const { mobile, otp } = req.body;
+    const { mobile, otp, deviceId } = req.body;
     const ipAddress = req.ip || req.connection.remoteAddress;
     const userAgent = req.get('user-agent') || 'unknown';
     const deviceInfo = req.get('device-info') || 'mobile';
 
-    const result = await authService.verifyOTP(mobile, otp, ipAddress, userAgent, deviceInfo);
+    const result = await authService.verifyOTP(
+      mobile,
+      otp,
+      ipAddress,
+      userAgent,
+      deviceInfo,
+      String(deviceId || '').trim()
+    );
 
     if (result.isExistingUser) {
       // Existing user - Login successful
+<<<<<<< HEAD
+      const payload = {
+=======
       return success(res, t('login_success', req.locale), {
+>>>>>>> origin/main
         user: result.user,
         tokens: result.tokens,
-      });
+      };
+      if (result.deviceAuth) {
+        payload.deviceAuth = result.deviceAuth;
+      }
+      return success(res, 'Login successful', payload);
     } else {
       // New user - Profile completion required
       return success(res, t('complete_profile', req.locale), {
@@ -76,24 +189,39 @@ const verifyOTP = async (req, res) => {
       details: { mobile: req.body.mobile },
     });
     logger.error(`Verify OTP error: ${err.message}`);
-    return errorResponse(res, err.message, 400);
+    return errorResponse(res, err.message, err.statusCode || 400);
+  }
+};
+
+/**
+ * POST /api/auth/login-trusted-device
+ * Disabled: OTP is mandatory for every mobile login.
+ */
+const loginWithTrustedDevice = async (req, res) => {
+  try {
+    await authService.loginWithTrustedDevice();
+  } catch (err) {
+    logger.error(`Trusted device login error: ${err.message}`);
+    return errorResponse(res, err.message, err.statusCode || 401, err.code);
   }
 };
 
 /**
  * Complete profile and create user account
  * POST /api/auth/complete-profile
+ * Headers: X-App-Source (USER_APP, COBBER_APP, etc.), X-App-Version (optional)
+ * Body may include optional location: { lat, lng, address }
  */
 const completeProfile = async (req, res) => {
   try {
-    const { mobile, name, dateOfBirth, gender } = req.body;
+    const { mobile, name, dateOfBirth, gender, location, householdType, deviceId } = req.body;
     const ipAddress = req.ip || req.connection.remoteAddress;
     const userAgent = req.get('user-agent') || 'unknown';
     const deviceInfo = req.get('device-info') || 'mobile';
+    const appSource = req.appSource || req.get('X-App-Source') || req.get('X-App');
+    const appVersion = req.get('X-App-Version') || '';
 
-    // Log received data for debugging
-    logger.info(`Complete profile request: mobile=${mobile}, name=${name}, dateOfBirth=${dateOfBirth}, gender=${gender}`);
-    logger.info(`Request body: ${JSON.stringify(req.body)}`);
+    logger.info(`Complete profile: mobile=${mobile}, appSource=${appSource}, appVersion=${appVersion}`);
 
     const result = await authService.completeProfile(
       mobile,
@@ -102,13 +230,25 @@ const completeProfile = async (req, res) => {
       gender,
       ipAddress,
       userAgent,
-      deviceInfo
+      deviceInfo,
+      appSource,
+      location,
+      householdType,
+      String(deviceId || '').trim()
     );
 
+<<<<<<< HEAD
+    const payload = {
+=======
     return success(res, t('profile_completed', req.locale), {
+>>>>>>> origin/main
       user: result.user,
       tokens: result.tokens,
-    }, 201);
+    };
+    if (result.deviceAuth) {
+      payload.deviceAuth = result.deviceAuth;
+    }
+    return success(res, 'Profile completed successfully. Login successful.', payload, 201);
   } catch (err) {
     const AuditLog = require('../models/auditLog.model');
     const ipAddress = req.ip || req.connection.remoteAddress;
@@ -125,7 +265,10 @@ const completeProfile = async (req, res) => {
     });
     logger.error(`Complete profile error: ${err.message}`);
     logger.error(`Request body: ${JSON.stringify(req.body)}`);
-    return errorResponse(res, err.message, 400);
+    const message = /invalid app source/i.test(err.message)
+      ? 'Invalid application identifier'
+      : err.message;
+    return errorResponse(res, message, 400);
   }
 };
 
@@ -189,12 +332,14 @@ const logout = async (req, res) => {
     const userAgent = req.get('user-agent') || 'unknown';
     const userId = req.user?._id;
 
+    if (!refreshToken || !String(refreshToken).trim()) {
+      return errorResponse(res, 'Refresh token is required', 400);
+    }
+
     const tokenService = require('../services/token.service');
     const AuditLog = require('../models/auditLog.model');
 
-    if (refreshToken) {
-      await tokenService.revokeSession(refreshToken);
-    }
+    await tokenService.revokeSession(refreshToken);
 
     // Log logout
     await AuditLog.createLog({
@@ -234,14 +379,45 @@ const getCurrentUser = async (req, res) => {
 };
 
 /**
+<<<<<<< HEAD
+ * Update preferred language (English or Kannada)
+ * PUT /api/auth/language
+ */
+const updatePreferredLanguage = async (req, res) => {
+=======
  * Update user preferred language
  * PUT /api/auth/language
  */
 const updateLanguage = async (req, res) => {
+>>>>>>> origin/main
   try {
     const { preferredLanguage } = req.body;
     const user = await authService.updatePreferredLanguage(
       req.user._id,
+<<<<<<< HEAD
+      preferredLanguage
+    );
+
+    return success(res, 'Language updated successfully', { user });
+  } catch (err) {
+    logger.error(`Update language error: ${err.message}`);
+    const status = err.message === 'User not found' ? 404 : 400;
+    return errorResponse(res, err.message, status);
+  }
+};
+
+/**
+ * Get supported Cobbler app languages (public)
+ * GET /api/auth/languages
+ */
+const getSupportedLanguages = async (req, res) => {
+  try {
+    const languages = authService.getSupportedLanguages();
+    return success(res, 'Supported languages retrieved', { languages });
+  } catch (err) {
+    logger.error(`Get supported languages error: ${err.message}`);
+    return errorResponse(res, err.message, 500);
+=======
       preferredLanguage,
       req.ip || req.connection.remoteAddress,
       req.get('user-agent') || 'unknown'
@@ -251,15 +427,22 @@ const updateLanguage = async (req, res) => {
   } catch (err) {
     logger.error(`Update language error: ${err.message}`);
     return errorResponse(res, err.message, 400);
+>>>>>>> origin/main
   }
 };
 
 module.exports = {
   sendOTP,
   verifyOTP,
+  loginWithTrustedDevice,
   completeProfile,
   refreshToken,
   logout,
   getCurrentUser,
+<<<<<<< HEAD
+  updatePreferredLanguage,
+  getSupportedLanguages,
+=======
   updateLanguage,
+>>>>>>> origin/main
 };

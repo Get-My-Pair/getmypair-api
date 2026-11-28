@@ -1,6 +1,26 @@
+/**
+ * ----------------------------------------------------------------------------
+ * Project    : GetMypair
+ * File       : auth.middleware.js
+ * Description: JWT auth middleware – verify access token, attach user to request
+ * ----------------------------------------------------------------------------
+ * Developer  : C Ranjith Kumar
+ * LinkedIn         : https://www.linkedin.com/in/coding-ranjith/
+ * Personal GitHub  : https://github.com/CodingRanjith
+ * Project GitHub   : https://github.com/Ranjithgmp
+ * Personal Email   : ranjith.c96me@gmail.com
+ * Project Email    : ranjith.kumar@getmypair.com
+ * ----------------------------------------------------------------------------
+ * Last modified : 2025-03-03
+ * ----------------------------------------------------------------------------
+ */
+
 const { verifyAccessToken } = require('../config/jwt');
 const User = require('../models/user.model');
+const Role = require('../models/role.model');
+const { fixLegacyStringRoleOnUser } = require('../utils/fixUserRoleReference');
 const Session = require('../models/session.model');
+const { getRoleFromAppSource } = require('../config/roles');
 const { unauthorized } = require('../utils/response');
 const crypto = require('crypto');
 
@@ -44,8 +64,9 @@ const authMiddleware = async (req, res, next) => {
     // Verify token
     const decoded = verifyAccessToken(token);
 
-    // Find user
-    const user = await User.findById(decoded.userId);
+    // Find user without populate first — legacy data may store role as string "user" etc.,
+    // which throws CastError on populate before we can fix it.
+    let user = await User.findById(decoded.userId);
 
     if (!user) {
       const AuditLog = require('../models/auditLog.model');
@@ -76,6 +97,9 @@ const authMiddleware = async (req, res, next) => {
       return unauthorized(res, 'User account is inactive');
     }
 
+    await fixLegacyStringRoleOnUser(user);
+    await user.populate('role');
+
     // Verify session exists and is active
     const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
     const session = await Session.findOne({
@@ -100,6 +124,21 @@ const authMiddleware = async (req, res, next) => {
 
     // Update last activity
     await session.updateActivity();
+
+    // If user has no role (legacy or missing), assign role from X-App-Source or USER
+    if (!user.role || (typeof user.role === 'object' && !user.role.name)) {
+      await Role.initializeDefaultRoles();
+      let roleName = 'USER';
+      try {
+        const appSource = req.get('X-App-Source');
+        if (appSource) roleName = getRoleFromAppSource(appSource);
+      } catch (_) {}
+      const defaultRole = await Role.findOne({ name: roleName }) || await Role.findOne({ name: 'USER' });
+      if (defaultRole) {
+        await User.findByIdAndUpdate(user._id, { $set: { role: defaultRole._id } });
+        user.role = defaultRole;
+      }
+    }
 
     // Attach user to request
     req.user = user;

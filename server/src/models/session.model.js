@@ -1,3 +1,20 @@
+/**
+ * ----------------------------------------------------------------------------
+ * Project    : GetMypair
+ * File       : session.model.js
+ * Description: Session schema – user, refreshToken, device, IP, expiry
+ * ----------------------------------------------------------------------------
+ * Developer  : C Ranjith Kumar
+ * LinkedIn         : https://www.linkedin.com/in/coding-ranjith/
+ * Personal GitHub  : https://github.com/CodingRanjith
+ * Project GitHub   : https://github.com/Ranjithgmp
+ * Personal Email   : ranjith.c96me@gmail.com
+ * Project Email    : ranjith.kumar@getmypair.com
+ * ----------------------------------------------------------------------------
+ * Last modified : 2025-03-03
+ * ----------------------------------------------------------------------------
+ */
+
 const mongoose = require('mongoose');
 const crypto = require('crypto');
 
