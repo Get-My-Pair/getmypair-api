@@ -28,7 +28,6 @@ const { globalRateLimiter } = require('./middleware/rateLimit');
 const localeMiddleware = require('./middleware/locale.middleware');
 const errorHandler = require('./middleware/errorHandler');
 const authRoutes = require('./routes/auth.routes');
-<<<<<<< HEAD
 const userProfileRoutes = require('./routes/userProfile.routes');
 const userNotificationRoutes = require('./routes/userNotification.routes');
 const cobblerProfileRoutes = require('./routes/cobblerProfile.routes');
@@ -52,11 +51,6 @@ const dropBoxRoutes = require('./routes/dropBox.routes');
 const masteradminDropBoxRoutes = require('./routes/masteradminDropBox.routes');
 const repairshopsRoutes = require('./routes/repairshops.routes');
 const deliveryPortalRoutes = require('./routes/delivery.routes');
-=======
-const cobblerProfileRoutes = require('./routes/cobbler.profile.routes');
-const recyclerRoutes = require('./routes/recycler.routes');
-const masteradminRecyclerRoutes = require('./routes/masteradminRecycler.routes');
->>>>>>> origin/main
 const { notFound } = require('./utils/response');
 const { t } = require('./utils/i18n');
 const config = require('./config/env');
@@ -136,7 +130,6 @@ app.use(
   })
 );
 
-<<<<<<< HEAD
 // Zoho webhook must receive raw body for signature verification (before JSON parser)
 const paymentController = require('./controllers/payment.controller');
 app.post(
@@ -160,19 +153,11 @@ const jsonBodyLimit = '12mb';
 app.use(express.json({ limit: jsonBodyLimit }));
 app.use(express.urlencoded({ extended: true, limit: jsonBodyLimit }));
 
-// Logging middleware (health checks from Nginx/ALB/uptime monitors would flood the log)
-const skipHealthLogs = (req) => req.path === '/health' || req.path === '/health/ready';
-=======
-// Body parser middleware
-// 6mb: recycler batch photos are sent as base64 data URLs (resized to ~900px on the client).
-app.use(express.json({ limit: '6mb' }));
-app.use(express.urlencoded({ extended: true }));
-
 // Locale resolution from Accept-Language / X-App-Language headers
 app.use(localeMiddleware);
 
-// Logging middleware
->>>>>>> origin/main
+// Logging middleware (health checks from Nginx/ALB/uptime monitors would flood the log)
+const skipHealthLogs = (req) => req.path === '/health' || req.path === '/health/ready';
 if (config.NODE_ENV === 'development') {
   app.use(morgan('dev', { skip: skipHealthLogs }));
 } else {

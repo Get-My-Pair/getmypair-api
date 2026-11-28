@@ -26,10 +26,7 @@ const {
   loginTrustedDeviceValidation,
   completeProfileValidation,
   refreshTokenValidation,
-<<<<<<< HEAD
   logoutValidation,
-=======
->>>>>>> origin/main
   updateLanguageValidation,
 } = require('../validations/auth.validation');
 const {
@@ -57,35 +54,5 @@ router.delete('/sessions/:sessionId', authMiddleware, sessionController.revokeSe
 router.get('/me', authMiddleware, authController.getCurrentUser);
 router.get('/languages', authController.getSupportedLanguages);
 router.put('/language', authMiddleware, updateLanguageValidation, authController.updatePreferredLanguage);
-
-/**
- * @swagger
- * /api/auth/language:
- *   put:
- *     summary: Update user preferred language
- *     description: Update the authenticated user's preferred language for localized content.
- *     tags: [Authentication]
- *     security:
- *       - bearerAuth: []
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required:
- *               - preferredLanguage
- *             properties:
- *               preferredLanguage:
- *                 type: string
- *                 enum: [en, kn, ta, hi, te]
- *                 example: "kn"
- *     responses:
- *       200:
- *         description: Language preference updated
- *       401:
- *         description: Unauthorized
- */
-router.put('/language', authMiddleware, updateLanguageValidation, authController.updateLanguage);
 
 module.exports = router;

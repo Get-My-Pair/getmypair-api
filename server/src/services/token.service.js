@@ -48,16 +48,10 @@ const createSession = async (user, deviceInfo, ipAddress, userAgent) => {
     const accessToken = generateAccessToken(accessTokenPayload);
     const refreshToken = generateRefreshToken(refreshTokenPayload);
 
-<<<<<<< HEAD
     // Session expiry: 7 days (matches refresh token lifetime)
     const sessionExpireDays = 7;
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + sessionExpireDays);
-=======
-    // Calculate expiration (match refresh token: 7 days)
-    const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + 7);
->>>>>>> origin/main
 
     // Create session (tokens will be hashed by pre-save hook)
     const session = new Session({
@@ -77,11 +71,7 @@ const createSession = async (user, deviceInfo, ipAddress, userAgent) => {
     return {
       accessToken,
       refreshToken,
-<<<<<<< HEAD
       expiresIn: accessTokenExpireSeconds,
-=======
-      expiresIn: 15 * 60, // access token: 15 minutes in seconds
->>>>>>> origin/main
       session,
     };
   } catch (error) {
@@ -138,11 +128,7 @@ const refreshAccessToken = async (refreshToken) => {
 
     return {
       accessToken,
-<<<<<<< HEAD
       expiresIn: 5 * 60, // 5 min (access token TTL)
-=======
-      expiresIn: 15 * 60, // access token: 15 minutes in seconds
->>>>>>> origin/main
       userId: user._id.toString(),
     };
   } catch (error) {

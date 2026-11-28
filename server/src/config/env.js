@@ -41,17 +41,10 @@ const config = {
   MONGODB_TLS_CA_FILE: process.env.MONGODB_TLS_CA_FILE || '',
   MONGODB_URI: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/getmypair',
   JWT_SECRET: process.env.JWT_SECRET || 'your-super-secret-jwt-key-change-in-production',
-<<<<<<< HEAD
   JWT_EXPIRE: process.env.JWT_EXPIRE || '5m',
   JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET || 'your-super-secret-refresh-key-change-in-production',
   JWT_REFRESH_EXPIRE: process.env.JWT_REFRESH_EXPIRE || '7d',
   OTP_EXPIRE_MINUTES: parseInt(process.env.OTP_EXPIRE_MINUTES) || 5,
-=======
-  JWT_EXPIRE: process.env.JWT_EXPIRE || '15m',
-  JWT_REFRESH_SECRET: process.env.JWT_REFRESH_SECRET || 'your-super-secret-refresh-key-change-in-production',
-  JWT_REFRESH_EXPIRE: process.env.JWT_REFRESH_EXPIRE || '7d',
-  OTP_EXPIRE_MINUTES: parseInt(process.env.OTP_EXPIRE_MINUTES) || 10,
->>>>>>> origin/main
   OTP_LENGTH: parseInt(process.env.OTP_LENGTH) || 6,
   OTP_MAX_ATTEMPTS: parseInt(process.env.OTP_MAX_ATTEMPTS) || 3,
   /** Resend.com — preferred for portal OTP emails */

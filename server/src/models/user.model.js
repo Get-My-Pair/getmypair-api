@@ -50,16 +50,9 @@ const userSchema = new mongoose.Schema(
       default: undefined,
     },
     role: {
-<<<<<<< HEAD
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Role',
       required: false,
-=======
-      type: String,
-      enum: ['user', 'customer', 'cobbler', 'admin', 'moderator'],
-      default: 'user',
-      lowercase: true,
->>>>>>> origin/main
       index: true,
     },
     isPhoneVerified: {
@@ -73,7 +66,6 @@ const userSchema = new mongoose.Schema(
     lastLogin: {
       type: Date,
     },
-<<<<<<< HEAD
     location: {
       lat: { type: Number },
       lng: { type: Number },
@@ -85,13 +77,6 @@ const userSchema = new mongoose.Schema(
       default: DEFAULT_LANGUAGE,
       lowercase: true,
       trim: true,
-=======
-    preferredLanguage: {
-      type: String,
-      enum: ['en', 'kn', 'ta', 'hi', 'te'],
-      default: 'en',
-      lowercase: true,
->>>>>>> origin/main
     },
   },
   {

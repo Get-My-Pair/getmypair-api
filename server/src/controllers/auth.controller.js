@@ -53,7 +53,6 @@ const sendOTP = async (req, res) => {
       }
     }
 
-<<<<<<< HEAD
     // If this mobile already belongs to a user with a different app role,
     // block OTP and show a clear error instead of creating a conflicting account.
     // Example: number already used in Cobbler app, now trying to register in User app.
@@ -105,9 +104,6 @@ const sendOTP = async (req, res) => {
     );
 
     const responseData = {
-=======
-    return success(res, t('otp_sent', req.locale), {
->>>>>>> origin/main
       expiresIn: result.expiresIn,
     };
     // Web Dev OTP only: include OTP for Flutter web popup. Android never gets this.
@@ -155,11 +151,7 @@ const verifyOTP = async (req, res) => {
 
     if (result.isExistingUser) {
       // Existing user - Login successful
-<<<<<<< HEAD
       const payload = {
-=======
-      return success(res, t('login_success', req.locale), {
->>>>>>> origin/main
         user: result.user,
         tokens: result.tokens,
       };
@@ -237,11 +229,7 @@ const completeProfile = async (req, res) => {
       String(deviceId || '').trim()
     );
 
-<<<<<<< HEAD
     const payload = {
-=======
-    return success(res, t('profile_completed', req.locale), {
->>>>>>> origin/main
       user: result.user,
       tokens: result.tokens,
     };
@@ -379,22 +367,14 @@ const getCurrentUser = async (req, res) => {
 };
 
 /**
-<<<<<<< HEAD
  * Update preferred language (English or Kannada)
  * PUT /api/auth/language
  */
 const updatePreferredLanguage = async (req, res) => {
-=======
- * Update user preferred language
- * PUT /api/auth/language
- */
-const updateLanguage = async (req, res) => {
->>>>>>> origin/main
   try {
     const { preferredLanguage } = req.body;
     const user = await authService.updatePreferredLanguage(
       req.user._id,
-<<<<<<< HEAD
       preferredLanguage
     );
 
@@ -417,17 +397,6 @@ const getSupportedLanguages = async (req, res) => {
   } catch (err) {
     logger.error(`Get supported languages error: ${err.message}`);
     return errorResponse(res, err.message, 500);
-=======
-      preferredLanguage,
-      req.ip || req.connection.remoteAddress,
-      req.get('user-agent') || 'unknown'
-    );
-
-    return success(res, t('language_updated', req.locale), { user });
-  } catch (err) {
-    logger.error(`Update language error: ${err.message}`);
-    return errorResponse(res, err.message, 400);
->>>>>>> origin/main
   }
 };
 
@@ -439,10 +408,6 @@ module.exports = {
   refreshToken,
   logout,
   getCurrentUser,
-<<<<<<< HEAD
   updatePreferredLanguage,
   getSupportedLanguages,
-=======
-  updateLanguage,
->>>>>>> origin/main
 };
