@@ -5,7 +5,10 @@ const { cleanRecyclerInput, cleanRequestInput } = require('../utils/recyclerVali
 const Recycler = require('../models/recycler.model');
 const RecycleRequest = require('../models/recycleRequest.model');
 const { signRecyclerToken } = require('../middleware/recycler.middleware');
+<<<<<<< HEAD
 const { persistDataUrl } = require('../config/storage');
+=======
+>>>>>>> origin/main
 
 /** POST /api/recycler/auth/register */
 const register = asyncHandler(async (req, res) => {
@@ -67,6 +70,7 @@ const createRequest = asyncHandler(async (req, res) => {
   const { value, error } = cleanRequestInput(req.body);
   if (error) return errorResponse(res, error, 400);
 
+<<<<<<< HEAD
   const imageUrl = await persistDataUrl(value.imageUrl, {
     folder: 'getmypair/recycler-requests',
     resource_type: 'image',
@@ -75,6 +79,10 @@ const createRequest = asyncHandler(async (req, res) => {
   const row = await RecycleRequest.create({
     ...value,
     imageUrl,
+=======
+  const row = await RecycleRequest.create({
+    ...value,
+>>>>>>> origin/main
     recycler: req.recycler._id,
     recyclerName: req.recycler.name,
     recyclerOrganization: req.recycler.organization || '',

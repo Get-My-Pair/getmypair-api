@@ -33,7 +33,13 @@ const roleMiddleware = (allowedRoles) => {
       return forbidden(res, 'Authentication required');
     }
 
+<<<<<<< HEAD
     let userRole = req.user.role?.name || req.user.role;
+=======
+    const userRole = (req.user.role != null && String(req.user.role).trim() !== '')
+      ? String(req.user.role).toLowerCase()
+      : null;
+>>>>>>> origin/main
 
     // If role is ObjectId (not populated), fetch Role document to get name
     if (userRole != null && typeof userRole !== 'string') {
@@ -63,8 +69,14 @@ const roleMiddleware = (allowedRoles) => {
       return forbidden(res, 'User role not found');
     }
 
+<<<<<<< HEAD
     if (allowedUpper.includes(roleUpper)) {
       return next();
+=======
+    const allowed = allowedRoles.map((r) => String(r).toLowerCase());
+    if (!allowed.includes(userRole)) {
+      return forbidden(res, 'Insufficient permissions');
+>>>>>>> origin/main
     }
 
     if (allowByAppSource()) {
