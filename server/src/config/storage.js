@@ -10,7 +10,8 @@
 const crypto = require('crypto');
 const fs = require('fs/promises');
 const path = require('path');
-const { S3Client, PutObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
+const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
+const { createReadStream } = require('fs');
 const config = require('./env');
 const logger = require('../utils/logger');
 const { optimizeImage } = require('../utils/imageOptimizer');
@@ -23,6 +24,11 @@ const s3PublicBaseUrl = config.AWS_S3_PUBLIC_URL || s3DirectBaseUrl;
 
 const LOCAL_UPLOAD_DIR = path.resolve(__dirname, '../../uploads');
 const localPublicBaseUrl = `${String(config.API_PUBLIC_BASE_URL).replace(/\/+$/, '')}/uploads`;
+/**
+ * URL the phone can actually load. cdn.getmypair.com is not in DNS, and the
+ * bucket blocks public reads, so clients fetch bytes from this API instead.
+ */
+const clientMediaBaseUrl = `${String(config.API_PUBLIC_BASE_URL).replace(/\/+$/, '')}/api/media`;
 
 /** Keys contain a timestamp/uuid and are never overwritten, so they can be cached forever. */
 const IMMUTABLE_CACHE_CONTROL = 'public, max-age=31536000, immutable';
@@ -181,11 +187,17 @@ const uploadFile = async (fileBuffer, options = {}) => {
   };
 };
 
-/** Storage key for a URL we issued (S3, CDN or local /uploads), else null. */
+/** Storage key for a URL we issued (S3, CDN, API media, or local /uploads), else null. */
 const getStorageKeyFromUrl = (url) => {
   if (!url) return null;
   const value = String(url);
-  const bases = driver === 's3' ? [config.AWS_S3_PUBLIC_URL, s3DirectBaseUrl] : [localPublicBaseUrl];
+  const bases = [
+    clientMediaBaseUrl,
+    config.AWS_S3_PUBLIC_URL,
+    'https://cdn.getmypair.com',
+    s3DirectBaseUrl,
+    localPublicBaseUrl,
+  ];
   const base = bases.find((prefix) => prefix && value.startsWith(`${prefix}/`));
   if (!base) return null;
   try {
@@ -193,6 +205,67 @@ const getStorageKeyFromUrl = (url) => {
   } catch {
     return null;
   }
+};
+
+/** Only keys this app writes. Rejects traversal and other buckets' paths. */
+const isSafeStorageKey = (key) =>
+  typeof key === 'string' &&
+  key.startsWith('getmypair/') &&
+  !key.includes('..') &&
+  !key.includes('\\') &&
+  /^getmypair\/[a-zA-Z0-9._/-]+$/.test(key);
+
+/**
+ * Turn a stored S3/CDN/local URL into a URL on this API.
+ * Unknown strings (external links, data URLs) are left unchanged.
+ */
+const rewriteFileUrls = (value) => {
+  if (typeof value === 'string') {
+    const key = getStorageKeyFromUrl(value);
+    if (!key || !isSafeStorageKey(key)) return value;
+    return `${clientMediaBaseUrl}/${encodeKey(key)}`;
+  }
+  if (Array.isArray(value)) return value.map(rewriteFileUrls);
+  if (value && typeof value === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(value)) out[k] = rewriteFileUrls(v);
+    return out;
+  }
+  return value;
+};
+
+/**
+ * Open a stored object for streaming to the client.
+ * @returns {Promise<{ stream: import('stream').Readable, contentType: string, contentLength: number|null }|null>}
+ */
+const openStoredObject = async (key) => {
+  if (!isSafeStorageKey(key)) return null;
+
+  if (driver === 's3') {
+    const out = await s3.send(new GetObjectCommand({ Bucket: config.AWS_S3_BUCKET, Key: key }));
+    return {
+      stream: out.Body,
+      contentType: out.ContentType || 'application/octet-stream',
+      contentLength: out.ContentLength ?? null,
+    };
+  }
+
+  const target = localPathForKey(key);
+  if (!target) return null;
+  try {
+    await fs.access(target);
+  } catch {
+    return null;
+  }
+  const ext = path.extname(target).slice(1).toLowerCase();
+  const contentType =
+    Object.entries(EXTENSION_BY_TYPE).find(([, e]) => e === ext)?.[0] || 'application/octet-stream';
+  const stat = await fs.stat(target);
+  return {
+    stream: createReadStream(target),
+    contentType,
+    contentLength: stat.size,
+  };
 };
 
 /** Delete a previously uploaded file by its public URL. Unknown URLs (data URLs, external links) are ignored. */
@@ -250,5 +323,8 @@ module.exports = {
   persistDataUrl,
   deleteFileByUrl,
   getStorageKeyFromUrl,
+  isSafeStorageKey,
+  rewriteFileUrls,
+  openStoredObject,
   sniffContentType,
 };

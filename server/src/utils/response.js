@@ -15,6 +15,8 @@
  * ----------------------------------------------------------------------------
  */
 
+const { rewriteFileUrls } = require('../config/storage');
+
 /**
  * Send success response
  * @param {Object} res - Express response object
@@ -29,7 +31,9 @@ const success = (res, message, data = null, statusCode = 200) => {
   };
 
   if (data !== null) {
-    response.data = data;
+    // Plain JSON first so mongoose docs become the same shape clients already get,
+    // then swap private S3/CDN links for /api/media URLs the app can load.
+    response.data = rewriteFileUrls(JSON.parse(JSON.stringify(data)));
   }
 
   return res.status(statusCode).json(response);

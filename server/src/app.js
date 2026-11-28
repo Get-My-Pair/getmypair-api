@@ -51,6 +51,7 @@ const dropBoxRoutes = require('./routes/dropBox.routes');
 const masteradminDropBoxRoutes = require('./routes/masteradminDropBox.routes');
 const repairshopsRoutes = require('./routes/repairshops.routes');
 const deliveryPortalRoutes = require('./routes/delivery.routes');
+const mediaRoutes = require('./routes/media.routes');
 const { notFound } = require('./utils/response');
 const { t } = require('./utils/i18n');
 const config = require('./config/env');
@@ -163,6 +164,10 @@ if (config.NODE_ENV === 'development') {
 } else {
   app.use(morgan('combined', { skip: skipHealthLogs }));
 }
+
+// Stored images. Mounted before the rate limiter so a rack of photos is not counted
+// as API traffic, and so a 429 on /api/articles/my does not also hide the pictures.
+app.use('/api/media', mediaRoutes);
 
 // Global rate limiter (API routes; see skip in rateLimit.js for dashboard APIs)
 app.use(globalRateLimiter);
