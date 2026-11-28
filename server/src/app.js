@@ -25,8 +25,10 @@ const cors = require('cors');
 const swaggerUi = require('swagger-ui-express');
 const { appSpecs, fullCatalogSpec, uiCss, buildHubHtml } = require('./config/swagger.apps');
 const { globalRateLimiter } = require('./middleware/rateLimit');
+const localeMiddleware = require('./middleware/locale.middleware');
 const errorHandler = require('./middleware/errorHandler');
 const authRoutes = require('./routes/auth.routes');
+<<<<<<< HEAD
 const userProfileRoutes = require('./routes/userProfile.routes');
 const userNotificationRoutes = require('./routes/userNotification.routes');
 const cobblerProfileRoutes = require('./routes/cobblerProfile.routes');
@@ -50,7 +52,13 @@ const dropBoxRoutes = require('./routes/dropBox.routes');
 const masteradminDropBoxRoutes = require('./routes/masteradminDropBox.routes');
 const repairshopsRoutes = require('./routes/repairshops.routes');
 const deliveryPortalRoutes = require('./routes/delivery.routes');
+=======
+const cobblerProfileRoutes = require('./routes/cobbler.profile.routes');
+const recyclerRoutes = require('./routes/recycler.routes');
+const masteradminRecyclerRoutes = require('./routes/masteradminRecycler.routes');
+>>>>>>> origin/main
 const { notFound } = require('./utils/response');
+const { t } = require('./utils/i18n');
 const config = require('./config/env');
 const pkg = require('../package.json');
 const path = require('path');
@@ -128,6 +136,7 @@ app.use(
   })
 );
 
+<<<<<<< HEAD
 // Zoho webhook must receive raw body for signature verification (before JSON parser)
 const paymentController = require('./controllers/payment.controller');
 app.post(
@@ -153,6 +162,17 @@ app.use(express.urlencoded({ extended: true, limit: jsonBodyLimit }));
 
 // Logging middleware (health checks from Nginx/ALB/uptime monitors would flood the log)
 const skipHealthLogs = (req) => req.path === '/health' || req.path === '/health/ready';
+=======
+// Body parser middleware
+// 6mb: recycler batch photos are sent as base64 data URLs (resized to ~900px on the client).
+app.use(express.json({ limit: '6mb' }));
+app.use(express.urlencoded({ extended: true }));
+
+// Locale resolution from Accept-Language / X-App-Language headers
+app.use(localeMiddleware);
+
+// Logging middleware
+>>>>>>> origin/main
 if (config.NODE_ENV === 'development') {
   app.use(morgan('dev', { skip: skipHealthLogs }));
 } else {
@@ -202,7 +222,7 @@ app.get(['/api-docs', '/api-docs/'], (req, res) => {
 app.get('/health', (req, res) => {
   res.status(200).json({
     success: true,
-    message: 'Server is running',
+    message: t('server_running', req.locale),
     timestamp: new Date().toISOString(),
     version: pkg.version,
   });
@@ -240,6 +260,9 @@ app.get('/api/version', (req, res) => {
 // ---------------------------------------------------------------------------
 
 app.use('/api/auth', authRoutes);
+app.use('/api/cobbler/profile', cobblerProfileRoutes);
+app.use('/api/recycler', recyclerRoutes);
+app.use('/api/masteradmin', masteradminRecyclerRoutes);
 
 // User app
 app.use('/api/user/profile', userProfileRoutes);
@@ -286,7 +309,7 @@ app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 // 404 handler
 app.use((req, res) => {
-  return notFound(res, 'Route not found');
+  return notFound(res, t('route_not_found', req.locale));
 });
 
 // Error handler (must be last)

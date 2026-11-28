@@ -188,16 +188,26 @@ const refreshTokenValidation = [
   handleValidationErrors,
 ];
 
+<<<<<<< HEAD
 const logoutValidation = refreshTokenValidation;
 
 // Update preferred language (cobbler app: English and Kannada only)
+=======
+// Update language validation
+>>>>>>> origin/main
 const updateLanguageValidation = [
   body('preferredLanguage')
     .trim()
     .notEmpty()
+<<<<<<< HEAD
     .withMessage('preferredLanguage is required')
     .isIn(COBBLER_SUPPORTED_LANGUAGES)
     .withMessage(`preferredLanguage must be one of: ${COBBLER_SUPPORTED_LANGUAGES.join(', ')}`)
+=======
+    .withMessage('Language code is required')
+    .isIn(['en', 'kn', 'ta', 'hi', 'te'])
+    .withMessage('Language must be one of: en, kn, ta, hi, te')
+>>>>>>> origin/main
     .toLowerCase(),
   handleValidationErrors,
 ];
@@ -208,6 +218,9 @@ module.exports = {
   loginTrustedDeviceValidation,
   completeProfileValidation,
   refreshTokenValidation,
+<<<<<<< HEAD
   logoutValidation,
+=======
+>>>>>>> origin/main
   updateLanguageValidation,
 };
