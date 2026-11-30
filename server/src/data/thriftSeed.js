@@ -1,0 +1,148 @@
+/**
+ * Starter Thrift Store footwear (shown in Masteradmin → Thrift Store and the user app).
+ * Matched by brand + title, so re-running the seed script updates instead of duplicating.
+ * Prices are in rupees. officePercent is GetMyPair's share of the selling price.
+ */
+const img = (id) =>
+  `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=900&q=80`;
+
+const THRIFT_SEED_PRODUCTS = [
+  {
+    title: 'Flyknit Running Shoes',
+    brand: 'Nike',
+    model: 'Free RN Flyknit',
+    category: 'sports',
+    gender: 'men',
+    color: 'Red',
+    size: 'UK 8',
+    condition: 'like_new',
+    description:
+      'Lightweight red running shoes with a breathable flyknit upper and a flexible sole that moves with your foot. Worn only a handful of times, professionally cleaned and sanitised. Soles show very light wear and the upper has no tears or stains. Ready for daily runs and gym sessions.',
+    mrp: 8995,
+    price: 3499,
+    officePercent: 15,
+    stock: 2,
+    images: [img('1542291026-7eec264c27ff')],
+  },
+  {
+    title: 'Old Skool Low-Top Sneakers',
+    brand: 'Vans',
+    model: 'Old Skool',
+    category: 'sneakers',
+    gender: 'unisex',
+    color: 'Maroon',
+    size: 'UK 7',
+    condition: 'good',
+    description:
+      'Classic maroon low-top skate sneakers with the signature side stripe and a sturdy vulcanised sole. Gently used with normal creasing on the toe box and light sole wear. Laces are fresh and the insoles have been deep cleaned. A comfortable everyday pair.',
+    mrp: 5499,
+    price: 2199,
+    officePercent: 15,
+    stock: 1,
+    images: [img('1525966222134-fcfa99b8ae77')],
+  },
+  {
+    title: 'Leather Double Monk Strap Shoes',
+    brand: 'Red Tape',
+    model: 'Double Monk Strap',
+    category: 'formal',
+    gender: 'men',
+    color: 'Tan Brown',
+    size: 'UK 9',
+    condition: 'like_new',
+    description:
+      'Tan brown genuine leather double monk strap shoes with polished buckles and a clean stitched finish. Worn for a few occasions only and kept in a shoe bag. The leather has been conditioned and polished, the heels are intact and the lining is clean. Pairs well with office wear and formal events.',
+    mrp: 4999,
+    price: 1899,
+    officePercent: 12,
+    stock: 1,
+    images: [img('1533867617858-e7b97e060509')],
+  },
+  {
+    title: 'Floral Print Stiletto Heels',
+    brand: 'Catwalk',
+    model: 'Floral Stiletto',
+    category: 'other',
+    gender: 'women',
+    color: 'Multicolour Floral',
+    size: 'UK 5',
+    condition: 'like_new',
+    description:
+      'Statement stiletto heels in a bold floral print with a pointed toe. Worn once for an event and stored in the original box. Heel tips are new, the print is bright with no fading, and the insole is spotless. A standout pair for parties and weddings.',
+    mrp: 2999,
+    price: 1199,
+    officePercent: 15,
+    stock: 1,
+    images: [img('1543163521-1bf539c55dd2')],
+  },
+  {
+    title: 'Arizona Cork Footbed Sandals',
+    brand: 'Birkenstock',
+    model: 'Arizona',
+    category: 'sandals',
+    gender: 'unisex',
+    color: 'Beige',
+    size: 'UK 6',
+    condition: 'good',
+    description:
+      'Beige two-strap sandals with the contoured cork footbed and adjustable buckles. The footbed has moulded gently to a foot shape and the straps are in good shape. Cleaned and freshened. Comfortable for long walks and everyday wear.',
+    mrp: 8990,
+    price: 3299,
+    officePercent: 15,
+    stock: 1,
+    images: [img('1603487742131-4160ec999306')],
+  },
+  {
+    title: 'Leather Lace-up Boots',
+    brand: 'Woodland',
+    model: 'Leather Lace-up',
+    category: 'boots',
+    gender: 'men',
+    color: 'Brown',
+    size: 'UK 9',
+    condition: 'good',
+    description:
+      'Sturdy brown leather lace-up boots with a rugged grip sole, built for outdoor and daily use. Normal scuffs on the leather which have been conditioned, stitching is intact and the sole has plenty of tread left. New laces fitted. A durable pair for trails and city wear.',
+    mrp: 5995,
+    price: 2499,
+    officePercent: 12,
+    stock: 1,
+    images: [img('1520639888713-7851133b1ed0')],
+  },
+  {
+    title: '247 Lifestyle Sneakers',
+    brand: 'New Balance',
+    model: '247',
+    category: 'sneakers',
+    gender: 'men',
+    color: 'Olive Green',
+    size: 'UK 9',
+    condition: 'like_new',
+    description:
+      'Olive green lifestyle sneakers with a cushioned midsole and a clean white sole. Barely worn and in near-new condition. Upper is spotless, no sole separation and the laces are original. Comfortable all-day sneakers that go with casual outfits.',
+    mrp: 7999,
+    price: 3199,
+    officePercent: 15,
+    stock: 2,
+    images: [img('1539185441755-769473a23570')],
+  },
+  {
+    title: 'X-90 Retro Sneakers',
+    brand: 'New Balance',
+    model: 'X-90',
+    category: 'sneakers',
+    gender: 'women',
+    color: 'Pink and Grey',
+    size: 'UK 5',
+    condition: 'good',
+    description:
+      'Pink and grey retro-style sneakers with a chunky cushioned sole. Gently used with light creasing, no tears or stains. Insoles and uppers have been cleaned and the soles are in good condition. A comfortable, stylish pair for everyday wear.',
+    mrp: 8499,
+    price: 2999,
+    officePercent: 15,
+    stock: 1,
+    images: [img('1551107696-a4b0c5a0d9a2')],
+  },
+];
+
+module.exports = { THRIFT_SEED_PRODUCTS };

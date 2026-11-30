@@ -20,8 +20,9 @@ const OtpLockout = require('../models/otpLockout.model');
 const config = require('../config/env');
 const logger = require('../utils/logger');
 
-const OTP_SEND_WINDOW_MS = 15 * 60 * 1000;
-const OTP_SEND_MAX = 5;
+// Login OTP requests: 15 per hour (same rule as the login rate limiter).
+const OTP_SEND_WINDOW_MS = 60 * 60 * 1000;
+const OTP_SEND_MAX = 15;
 const VERIFY_WINDOW_MS = 15 * 60 * 1000;
 
 const normalizePhone = (phone) => {

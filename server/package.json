@@ -10,6 +10,8 @@
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
     "fix-index": "node src/scripts/fix-email-index.js",
+    "update-repair-content": "node src/scripts/update-repair-content.js",
+    "seed-thrift": "node src/scripts/seed-thrift-products.js",
     "pm2:start": "pm2 start ecosystem.config.js --env production",
     "pm2:reload": "pm2 reload ecosystem.config.js --env production --update-env"
   },

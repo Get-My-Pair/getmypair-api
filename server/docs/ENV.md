@@ -115,7 +115,7 @@ See [MODULE_5_PAYMENT.md](MODULE_5_PAYMENT.md) and [ZOHO_OAUTH_SETUP.md](ZOHO_OA
 | `API_PUBLIC_BASE_URL` | Public API base (callbacks) |
 | `SETTLEMENT_SCHEDULER_ENABLED` | Default on |
 | `SETTLEMENT_SCHEDULER_INTERVAL_MS` | Default 1 hour |
-| `RATE_LIMIT_WINDOW_MS` / `RATE_LIMIT_MAX_REQUESTS` | Global API limiter |
+| `RATE_LIMIT_WINDOW_MS` / `RATE_LIMIT_MAX_REQUESTS` | Unused. There is no global API limiter. The only limit is logins: 15 attempts per hour (`middleware/rateLimit.js`) |
 
 ## Example `.env` (see also `server/.env.example`)
 

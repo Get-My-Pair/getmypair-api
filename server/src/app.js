@@ -24,7 +24,6 @@ const helmet = require('helmet');
 const cors = require('cors');
 const swaggerUi = require('swagger-ui-express');
 const { appSpecs, fullCatalogSpec, uiCss, buildHubHtml } = require('./config/swagger.apps');
-const { globalRateLimiter } = require('./middleware/rateLimit');
 const localeMiddleware = require('./middleware/locale.middleware');
 const errorHandler = require('./middleware/errorHandler');
 const authRoutes = require('./routes/auth.routes');
@@ -165,12 +164,9 @@ if (config.NODE_ENV === 'development') {
   app.use(morgan('combined', { skip: skipHealthLogs }));
 }
 
-// Stored images. Mounted before the rate limiter so a rack of photos is not counted
-// as API traffic, and so a 429 on /api/articles/my does not also hide the pictures.
+// Stored images. There is no global rate limit; only logins are limited
+// (15 attempts per hour — see middleware/rateLimit.js).
 app.use('/api/media', mediaRoutes);
-
-// Global rate limiter (API routes; see skip in rateLimit.js for dashboard APIs)
-app.use(globalRateLimiter);
 
 // Per-app Swagger UIs (serveFiles avoids multi-mount conflicts with swagger-ui-express)
 const swaggerUiOpts = (title) => ({
