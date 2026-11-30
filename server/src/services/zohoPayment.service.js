@@ -175,32 +175,68 @@ function parsePaymentLinkResponse(result) {
   };
 }
 
+/** Lower-case a gateway status and collapse spaces / dashes / dots to "_". */
+function canonicalStatus(value) {
+  return String(value == null ? '' : value)
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+}
+
+const PAID_STATUSES = new Set([
+  'paid',
+  'fully_paid',
+  'paid_online',
+  'paid_successfully',
+  'success',
+  'successful',
+  'successfully_paid',
+  'succeeded',
+  'succeed',
+  'complete',
+  'completed',
+  'captured',
+  'settled',
+  'processed',
+  'done',
+  'payment_success',
+  'payment_successful',
+  'payment_succeeded',
+  'payment_captured',
+  'payment_complete',
+  'payment_completed',
+  'payment_paid',
+  'payment_done',
+  'transaction_success',
+  'transaction_successful',
+  'transaction_completed',
+]);
+
 function normalizePaymentStatus(payload) {
-  const link = unwrapPaymentLink(payload);
-  const status = String(
-    link.status || payload.status || payload.payment_status || ''
-  ).toLowerCase();
-  return status;
+  const src = payload && typeof payload === 'object' ? payload : {};
+  const link = unwrapPaymentLink(src);
+  // Zoho spreads the state over several fields depending on the endpoint
+  // (payment link, payment, webhook). Prefer any field that says "paid" so a
+  // stale `status: "active"` next to `payment_status: "succeeded"` still counts.
+  const candidates = [
+    link.status,
+    src.status,
+    link.payment_status,
+    src.payment_status,
+    link.payment_state,
+    src.payment_state,
+    link.state,
+    src.state,
+  ]
+    .map(canonicalStatus)
+    .filter(Boolean);
+  const paid = candidates.find((s) => PAID_STATUSES.has(s));
+  return paid || candidates[0] || '';
 }
 
 function isPaidStatus(status) {
-  const s = String(status || '')
-    .toLowerCase()
-    .trim()
-    .replace(/\s+/g, '_');
-  return [
-    'paid',
-    'success',
-    'successful',
-    'captured',
-    'completed',
-    'succeeded',
-    'payment_success',
-    'payment_successful',
-    'payment_captured',
-    'payment_completed',
-    'processed',
-  ].includes(s);
+  return PAID_STATUSES.has(canonicalStatus(status));
 }
 
 /**
@@ -321,7 +357,14 @@ async function verifyPayment({
     const linkStatus = normalizePaymentStatus(link);
     // The link status can lag behind: also trust a succeeded entry in link.payments
     // or a fully-paid amount so a completed payment never stays "initiated".
-    const linkPayments = Array.isArray(link.payments) ? link.payments : [];
+    const linkPayments = Array.isArray(link.payments)
+      ? link.payments
+      : link.payments && typeof link.payments === 'object'
+        ? [link.payments]
+        : link.payment && typeof link.payment === 'object'
+          ? [link.payment]
+          : [];
+    const flaggedPaid = link.is_paid === true || link.paid === true;
     const succeededPayment = linkPayments.find((p) =>
       isPaidStatus(normalizePaymentStatus(p))
     );
@@ -329,7 +372,7 @@ async function verifyPayment({
     const amountDue = Number(link.amount);
     const fullyPaid =
       Number.isFinite(amountPaid) && amountPaid > 0 && Number.isFinite(amountDue) && amountPaid >= amountDue;
-    if (isPaidStatus(linkStatus) || succeededPayment || fullyPaid) {
+    if (isPaidStatus(linkStatus) || succeededPayment || fullyPaid || flaggedPaid) {
       return {
         status: 'paid',
         payment_status: linkStatus || 'paid',
