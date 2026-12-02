@@ -40,8 +40,9 @@ const bgRemoverApps = fs.existsSync(bgUvicorn)
         min_uptime: '20s',
         merge_logs: true,
         time: true,
-        out_file: './logs/bgremover-out.log',
-        error_file: './logs/bgremover-error.log',
+        // Absolute: this app's cwd is bgremover/, not server/.
+        out_file: path.join(__dirname, 'logs', 'bgremover-out.log'),
+        error_file: path.join(__dirname, 'logs', 'bgremover-error.log'),
         env: {
           U2NET_HOME: path.join(bgDir, 'models'),
           BG_MODEL: dotEnv.BG_MODEL || process.env.BG_MODEL || 'isnet-general-use',
