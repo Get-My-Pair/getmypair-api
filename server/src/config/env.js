@@ -111,8 +111,13 @@ const config = {
     .trim()
     .replace(/\/+$/, ''),
 
-  /** remove.bg — server-only; never ship this key in mobile/web clients */
-  REMOVE_BG_API_KEY: process.env.REMOVE_BG_API_KEY || '',
+  /**
+   * Footwear background remover (rembg service in bgremover/).
+   * BG_REMOVER_URL = http://127.0.0.1:8001 on EC2 (same box, PM2), BG_REMOVER_KEY = shared
+   * secret sent as X-Service-Key. Server-only; never ship these in mobile/web clients.
+   */
+  BG_REMOVER_URL: process.env.BG_REMOVER_URL || '',
+  BG_REMOVER_KEY: process.env.BG_REMOVER_KEY || '',
 
   /**
    * Google Maps / Directions (server). Prefer setting it in server/.env.

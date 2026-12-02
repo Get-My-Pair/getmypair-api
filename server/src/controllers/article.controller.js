@@ -244,7 +244,7 @@ const uploadArticleImage = async (req, res) => {
 };
 
 /**
- * Proxy footwear background removal through remove.bg (API key stays on server).
+ * Proxy footwear background removal through the rembg service (key stays on server).
  * POST /api/articles/remove-background
  * multipart field: file
  * Response: image/png binary

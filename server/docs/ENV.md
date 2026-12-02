@@ -70,13 +70,17 @@ India DLT: the SMS Flow template must map an approved DLT Template ID + sender I
 | `AWS_S3_PUBLIC_URL` | direct S3 URL | CloudFront/CDN base, e.g. `https://cdn.getmypair.com` |
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | | Local dev only — EC2 uses its IAM role |
 
-## remove.bg (footwear cutouts)
+## Footwear background remover (rembg)
+
+remove.bg shut down on 1 Dec 2026. Cutouts now run on our own rembg service (`bgremover/`, Python) that PM2 starts next to the API on the same EC2 box and that listens on `127.0.0.1:8001` only.
 
 | Variable | Notes |
 |----------|--------|
-| `REMOVE_BG_API_KEY` | **Required for cutouts.** Server-only. Used by `POST /api/articles/remove-background`. Never put this in the mobile app or `dart_defines`. Rotate if it was ever committed. Dashboard: https://www.remove.bg/dashboard#api-key |
+| `BG_REMOVER_URL` | **Required for cutouts.** `http://127.0.0.1:8001` on EC2. Used by `POST /api/articles/remove-background`. |
+| `BG_REMOVER_KEY` | **Required for cutouts.** Shared secret sent as `X-Service-Key`. `deploy/scripts/setup-bgremover.sh` generates it. Server-only; never put it in the mobile app or `dart_defines`. |
+| `BG_MODEL` | Optional. rembg model, default `isnet-general-use` (`birefnet-general` = finer edges, slower, more RAM). Re-run `setup-bgremover.sh` after changing it so the model is downloaded. |
 
-If unset, that endpoint returns `503` and the mobile app keeps the original photo (soft-fail).
+If either variable is unset or the service is down, that endpoint returns `503` and the mobile app keeps the original photo (soft-fail).
 
 ## Google Maps (server)
 
@@ -126,8 +130,9 @@ MONGODB_URI=mongodb+srv://...
 JWT_SECRET=dev-secret
 JWT_REFRESH_SECRET=dev-refresh-secret
 
-# Footwear BG remover — server only (mobile must NOT embed this key)
-REMOVE_BG_API_KEY=YOUR_REMOVE_BG_API_KEY
+# Footwear BG remover (rembg) — server only (mobile must NOT embed this key)
+BG_REMOVER_URL=http://127.0.0.1:8001
+BG_REMOVER_KEY=YOUR_SHARED_SECRET
 
 # Google Maps — server Directions / ETA (restrict by API + IP)
 GOOGLE_MAPS_API_KEY=YOUR_GOOGLE_MAPS_API_KEY
@@ -158,7 +163,8 @@ MASTER_ADMIN_PASSWORD=<strong password>
 MSG91_AUTH_KEY=your_auth_key
 MSG91_FLOW_ID=your_sms_flow_or_template_id
 MSG91_OTP_VAR=number
-REMOVE_BG_API_KEY=YOUR_REMOVE_BG_API_KEY
+BG_REMOVER_URL=http://127.0.0.1:8001
+BG_REMOVER_KEY=YOUR_SHARED_SECRET
 GOOGLE_MAPS_API_KEY=YOUR_GOOGLE_MAPS_API_KEY
 ```
 

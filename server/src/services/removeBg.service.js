@@ -1,14 +1,31 @@
 /**
- * Server-side remove.bg proxy — keeps the API key off mobile clients.
+ * Footwear background removal via the GetMyPair rembg service (bgremover/).
+ *
+ * Production: the service runs on the same EC2 box under PM2 and listens only on
+ * 127.0.0.1:8001, so BG_REMOVER_URL=http://127.0.0.1:8001. The shared key stays on
+ * the server and is never shipped to the mobile app.
+ *
+ * Any infrastructure problem (not configured, unreachable, timeout) returns 503 so
+ * the mobile app keeps the original photo instead of blocking the upload.
+ * Bad images return 400.
  */
 
 const config = require('../config/env');
 const logger = require('../utils/logger');
 
-const REMOVE_BG_ENDPOINT = 'https://api.remove.bg/v1.0/removebg';
+// Queueing behind other cutouts + processing. Mobile waits 90s; Nginx allows 120s.
+const REQUEST_TIMEOUT_MS = 80_000;
 
 function isConfigured() {
-  return Boolean(config.REMOVE_BG_API_KEY && String(config.REMOVE_BG_API_KEY).trim());
+  return Boolean(
+    String(config.BG_REMOVER_URL || '').trim() && String(config.BG_REMOVER_KEY || '').trim(),
+  );
+}
+
+function unavailable(message) {
+  const err = new Error(message);
+  err.statusCode = 503;
+  return err;
 }
 
 /**
@@ -18,9 +35,7 @@ function isConfigured() {
  */
 async function removeBackground(imageBuffer, mimeType = 'image/jpeg') {
   if (!isConfigured()) {
-    const err = new Error('Background removal is not configured on the server');
-    err.statusCode = 503;
-    throw err;
+    throw unavailable('Background removal is not configured on the server');
   }
   if (!imageBuffer || !Buffer.isBuffer(imageBuffer) || imageBuffer.length === 0) {
     const err = new Error('Image file is required');
@@ -28,48 +43,44 @@ async function removeBackground(imageBuffer, mimeType = 'image/jpeg') {
     throw err;
   }
 
-  const form = new FormData();
-  form.append('size', 'auto');
-  form.append('format', 'png');
-  form.append('type', 'product');
-  form.append('crop', 'true');
-  form.append('crop_margin', '8%');
-  form.append(
-    'image_file',
-    new Blob([imageBuffer], { type: mimeType || 'image/jpeg' }),
-    'footwear.jpg',
-  );
+  const baseUrl = String(config.BG_REMOVER_URL).trim().replace(/\/+$/, '');
 
-  const response = await fetch(REMOVE_BG_ENDPOINT, {
-    method: 'POST',
-    headers: {
-      'X-Api-Key': config.REMOVE_BG_API_KEY,
-    },
-    body: form,
-  });
-
-  if (response.ok) {
-    const arrayBuffer = await response.arrayBuffer();
-    return Buffer.from(arrayBuffer);
-  }
-
-  let detail = `HTTP ${response.status}`;
+  let response;
   try {
-    const body = await response.json();
-    const first = Array.isArray(body?.errors) ? body.errors[0] : null;
-    if (first?.title) {
-      detail = first.detail ? `${first.title}: ${first.detail}` : first.title;
-    } else if (typeof body?.message === 'string') {
-      detail = body.message;
-    }
-  } catch (_) {
-    // ignore parse errors
+    response = await fetch(`${baseUrl}/remove`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': mimeType || 'image/jpeg',
+        'X-Service-Key': config.BG_REMOVER_KEY,
+      },
+      body: imageBuffer,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+  } catch (err) {
+    logger.warn(`Background remover unreachable: ${err.message}`);
+    throw unavailable('Background removal is temporarily unavailable');
   }
 
-  logger.warn(`remove.bg failed: ${detail}`);
-  const err = new Error(`Background removal failed (${detail})`);
-  err.statusCode = response.status >= 400 && response.status < 600 ? response.status : 502;
-  throw err;
+  if (!response.ok) {
+    const text = await response.text().catch(() => '');
+    logger.warn(`Background remover HTTP ${response.status}: ${text.slice(0, 200)}`);
+
+    if (response.status === 400 || response.status === 413) {
+      const err = new Error(response.status === 413 ? 'Image is too large' : 'Could not read this image');
+      err.statusCode = 400;
+      throw err;
+    }
+    // 401/403 = service key mismatch (misconfiguration); 5xx = service trouble.
+    throw unavailable('Background removal is temporarily unavailable');
+  }
+
+  const png = Buffer.from(await response.arrayBuffer());
+  const isPng = png.length >= 8 && png[0] === 0x89 && png[1] === 0x50 && png[2] === 0x4e && png[3] === 0x47;
+  if (!isPng) {
+    logger.warn('Background remover returned a non-PNG body');
+    throw unavailable('Background removal is temporarily unavailable');
+  }
+  return png;
 }
 
 module.exports = {

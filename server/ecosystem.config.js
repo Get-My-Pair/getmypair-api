@@ -5,8 +5,57 @@
  *
  * Secrets live in server/.env (loaded by src/config/env.js), not here.
  */
+const fs = require('fs');
+const path = require('path');
+
+/** Read server/.env without touching process.env (so PM2 does not leak it into every app). */
+function readDotEnv() {
+  try {
+    return require('dotenv').parse(fs.readFileSync(path.join(__dirname, '.env')));
+  } catch (_) {
+    return {};
+  }
+}
+
+// Footwear background remover (rembg, Python). Only registered once
+// deploy/scripts/setup-bgremover.sh has created bgremover/.venv, so deploys on a
+// box without it keep working. Listens on localhost only; Node calls it directly.
+const bgDir = path.join(__dirname, '..', 'bgremover');
+const bgUvicorn = path.join(bgDir, '.venv', 'bin', 'uvicorn');
+const dotEnv = readDotEnv();
+
+const bgRemoverApps = fs.existsSync(bgUvicorn)
+  ? [
+      {
+        name: 'getmypair-bgremover',
+        script: bgUvicorn,
+        args: 'main:app --host 127.0.0.1 --port 8001',
+        interpreter: 'none',
+        cwd: bgDir,
+        instances: 1,
+        exec_mode: 'fork',
+        max_memory_restart: process.env.BG_MAX_MEMORY || '1500M',
+        exp_backoff_restart_delay: 200,
+        max_restarts: 20,
+        min_uptime: '20s',
+        merge_logs: true,
+        time: true,
+        out_file: './logs/bgremover-out.log',
+        error_file: './logs/bgremover-error.log',
+        env: {
+          U2NET_HOME: path.join(bgDir, 'models'),
+          BG_MODEL: dotEnv.BG_MODEL || process.env.BG_MODEL || 'isnet-general-use',
+          BG_SERVICE_KEY: dotEnv.BG_REMOVER_KEY || process.env.BG_REMOVER_KEY || '',
+          // One CPU thread per cutout keeps the Node API responsive on 2 vCPU boxes.
+          OMP_NUM_THREADS: process.env.BG_THREADS || '1',
+        },
+      },
+    ]
+  : [];
+
 module.exports = {
   apps: [
+    ...bgRemoverApps,
     {
       name: 'getmypair-api',
       script: 'src/server.js',

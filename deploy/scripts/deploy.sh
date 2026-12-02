@@ -8,6 +8,7 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SERVER_DIR="${REPO_DIR}/server"
 APP_NAME="getmypair-api"
 HEALTH_URL="http://127.0.0.1:3000/health/ready"
+BG_HEALTH_URL="http://127.0.0.1:8001/health"
 
 cd "$REPO_DIR"
 
@@ -39,6 +40,18 @@ echo "==> Health check"
 for _ in $(seq 1 20); do
   if curl -fsS "$HEALTH_URL" >/dev/null; then
     echo "    healthy: $(curl -fsS "$HEALTH_URL")"
+    # Background remover (optional): loads the model, so give it up to ~60s. Never fails the deploy.
+    if pm2 describe getmypair-bgremover >/dev/null 2>&1; then
+      for _ in $(seq 1 30); do
+        if curl -fsS "$BG_HEALTH_URL" >/dev/null 2>&1; then
+          echo "    bgremover healthy: $(curl -fsS "$BG_HEALTH_URL")"
+          exit 0
+        fi
+        sleep 2
+      done
+      echo "    WARNING: bgremover did not become healthy; photos will keep their background." >&2
+      pm2 logs getmypair-bgremover --lines 30 --nostream >&2 || true
+    fi
     exit 0
   fi
   sleep 2

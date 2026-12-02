@@ -124,7 +124,9 @@ MASTER_ADMIN_PASSWORD=
 MSG91_AUTH_KEY=
 MSG91_FLOW_ID=
 MSG91_OTP_VAR=number
-REMOVE_BG_API_KEY=
+# Footwear background remover — filled in automatically by setup-bgremover.sh (step 8)
+BG_REMOVER_URL=
+BG_REMOVER_KEY=
 GOOGLE_MAPS_API_KEY=
 RESEND_API_KEY=
 RESEND_FROM_EMAIL=GetMyPair <noreply@getmypair.com>
@@ -145,14 +147,25 @@ ZOHO_PAYMENT_RETURN_URL=https://api.getmypair.com/api/payment/callback
 
 ## 8. First deploy
 
+Footwear photo cutouts run on a small Python rembg service on the same box (PM2, `127.0.0.1:8001`, not reachable from outside). Install it once, before the first deploy:
+
+```bash
+bash ~/getmypair-api/deploy/scripts/setup-bgremover.sh
+```
+
+This installs rembg and the model, then writes `BG_REMOVER_URL` and a generated `BG_REMOVER_KEY` into `server/.env`. It takes several minutes on a small instance.
+
 ```bash
 bash ~/getmypair-api/deploy/scripts/deploy.sh main
-pm2 status
+pm2 status                                  # getmypair-api + getmypair-bgremover
 curl http://127.0.0.1:3000/health/ready     # "database":"connected"
+curl http://127.0.0.1:8001/health           # "ok":true  (rembg)
 curl http://<ELASTIC_IP>/health             # through Nginx
 ```
 
-Next releases: run the same `deploy.sh` command (zero downtime).
+Next releases: run the same `deploy.sh` command (zero downtime for the API; the rembg service restarts in a few seconds).
+
+> **Instance size:** use **t3.medium (4 GB)** if you enable cutouts. On t3.small (2 GB) the model plus the Node workers is tight even with swap. Cutouts run one at a time, so the API stays responsive; set `PM2_INSTANCES=1` to leave more room.
 
 ## 9. Route 53 + HTTPS
 
