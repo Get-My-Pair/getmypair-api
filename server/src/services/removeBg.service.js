@@ -1,25 +1,22 @@
 /**
- * Footwear background removal via the GetMyPair rembg service (bgremover/).
+ * Footwear background removal via the Photoroom Remove Background API.
+ * https://docs.photoroom.com/remove-background-api-basic-plan
  *
- * Production: the service runs on the same EC2 box under PM2 and listens only on
- * 127.0.0.1:8001, so BG_REMOVER_URL=http://127.0.0.1:8001. The shared key stays on
- * the server and is never shipped to the mobile app.
+ * The API key stays on the server and is never shipped to the mobile app.
  *
- * Any infrastructure problem (not configured, unreachable, timeout) returns 503 so
- * the mobile app keeps the original photo instead of blocking the upload.
- * Bad images return 400.
+ * Any problem on Photoroom's side or ours (not configured, no credits, rate limit,
+ * timeout, outage) returns 503 so the mobile app keeps the original photo instead of
+ * blocking the upload. Only unreadable images return 400.
  */
 
 const config = require('../config/env');
 const logger = require('../utils/logger');
 
-// Queueing behind other cutouts + processing. Mobile waits 90s; Nginx allows 120s.
-const REQUEST_TIMEOUT_MS = 80_000;
+const PHOTOROOM_ENDPOINT = 'https://sdk.photoroom.com/v1/segment';
+const REQUEST_TIMEOUT_MS = 60_000;
 
 function isConfigured() {
-  return Boolean(
-    String(config.BG_REMOVER_URL || '').trim() && String(config.BG_REMOVER_KEY || '').trim(),
-  );
+  return Boolean(config.PHOTOROOM_API_KEY && String(config.PHOTOROOM_API_KEY).trim());
 }
 
 function unavailable(message) {
@@ -28,10 +25,28 @@ function unavailable(message) {
   return err;
 }
 
+function fileNameFor(mimeType) {
+  const mime = String(mimeType || '').toLowerCase();
+  if (mime.includes('png')) return 'footwear.png';
+  if (mime.includes('webp')) return 'footwear.webp';
+  return 'footwear.jpg';
+}
+
+/** Photoroom error bodies are JSON ({ detail } or { message }); fall back to raw text. */
+async function readErrorDetail(response) {
+  const text = await response.text().catch(() => '');
+  try {
+    const body = JSON.parse(text);
+    return body.detail || body.message || body.error || text;
+  } catch (_) {
+    return text;
+  }
+}
+
 /**
  * @param {Buffer} imageBuffer
  * @param {string} [mimeType]
- * @returns {Promise<Buffer>} PNG cutout bytes
+ * @returns {Promise<Buffer>} PNG cutout bytes (transparent background)
  */
 async function removeBackground(imageBuffer, mimeType = 'image/jpeg') {
   if (!isConfigured()) {
@@ -43,41 +58,52 @@ async function removeBackground(imageBuffer, mimeType = 'image/jpeg') {
     throw err;
   }
 
-  const baseUrl = String(config.BG_REMOVER_URL).trim().replace(/\/+$/, '');
+  const form = new FormData();
+  form.append('format', 'png');
+  form.append('size', 'hd'); // 4 MP: plenty for the app, faster than 'full'
+  form.append('crop', 'true'); // trim to the shoe so the preview fills the frame
+  form.append(
+    'image_file',
+    new Blob([imageBuffer], { type: mimeType || 'image/jpeg' }),
+    fileNameFor(mimeType),
+  );
 
   let response;
   try {
-    response = await fetch(`${baseUrl}/remove`, {
+    response = await fetch(PHOTOROOM_ENDPOINT, {
       method: 'POST',
       headers: {
-        'Content-Type': mimeType || 'image/jpeg',
-        'X-Service-Key': config.BG_REMOVER_KEY,
+        'x-api-key': String(config.PHOTOROOM_API_KEY).trim(),
+        Accept: 'image/png, application/json',
       },
-      body: imageBuffer,
+      body: form,
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
   } catch (err) {
-    logger.warn(`Background remover unreachable: ${err.message}`);
+    logger.warn(`Photoroom request failed: ${err.message}`);
     throw unavailable('Background removal is temporarily unavailable');
   }
 
   if (!response.ok) {
-    const text = await response.text().catch(() => '');
-    logger.warn(`Background remover HTTP ${response.status}: ${text.slice(0, 200)}`);
+    const detail = await readErrorDetail(response);
+    logger.warn(`Photoroom HTTP ${response.status}: ${String(detail).slice(0, 300)}`);
 
-    if (response.status === 400 || response.status === 413) {
-      const err = new Error(response.status === 413 ? 'Image is too large' : 'Could not read this image');
+    if (response.status === 400 || response.status === 413 || response.status === 422) {
+      const err = new Error(
+        response.status === 413 ? 'Image is too large' : 'Could not read this image',
+      );
       err.statusCode = 400;
       throw err;
     }
-    // 401/403 = service key mismatch (misconfiguration); 5xx = service trouble.
+    // 401/403 bad key, 402 out of credits, 429 rate limit, 5xx outage: not the user's fault.
     throw unavailable('Background removal is temporarily unavailable');
   }
 
   const png = Buffer.from(await response.arrayBuffer());
-  const isPng = png.length >= 8 && png[0] === 0x89 && png[1] === 0x50 && png[2] === 0x4e && png[3] === 0x47;
+  const isPng =
+    png.length >= 8 && png[0] === 0x89 && png[1] === 0x50 && png[2] === 0x4e && png[3] === 0x47;
   if (!isPng) {
-    logger.warn('Background remover returned a non-PNG body');
+    logger.warn(`Photoroom returned a non-PNG body (${response.headers.get('content-type')})`);
     throw unavailable('Background removal is temporarily unavailable');
   }
   return png;

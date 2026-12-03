@@ -143,8 +143,3 @@ uploads/
 
 # Local env dumps — never commit secrets
 server/test.txt
-
-# rembg service (EC2): virtualenv, model files, bytecode
-bgremover/.venv/
-bgremover/models/
-__pycache__/

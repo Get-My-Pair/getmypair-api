@@ -10,7 +10,7 @@ This is a fresh start: new empty database, new file storage. Nothing is copied f
 ## 0. Before you start
 
 - [ ] **Render auto-deploy OFF.** Render dashboard → service → Settings → **Auto-Deploy: No**. The new code needs S3 and refuses to start in production without the AWS variables, so Render must stay on its current build while old app versions still use it.
-- [ ] Copy the third-party keys you still need from Render → Environment (MSG91, Zoho, remove.bg, Google Maps, Resend). Database and Cloudinary values are not needed.
+- [ ] Copy the third-party keys you still need from Render → Environment (MSG91, Zoho, Google Maps, Resend; the old remove.bg key no longer works, create a Photoroom key instead). Database and Cloudinary values are not needed.
 - [ ] Domain used in this guide: `api.getmypair.com` (API) and `cdn.getmypair.com` (files).
 
 ## 1. MongoDB Atlas — new cluster
@@ -124,9 +124,7 @@ MASTER_ADMIN_PASSWORD=
 MSG91_AUTH_KEY=
 MSG91_FLOW_ID=
 MSG91_OTP_VAR=number
-# Footwear background remover — filled in automatically by setup-bgremover.sh (step 8)
-BG_REMOVER_URL=
-BG_REMOVER_KEY=
+PHOTOROOM_API_KEY=
 GOOGLE_MAPS_API_KEY=
 RESEND_API_KEY=
 RESEND_FROM_EMAIL=GetMyPair <noreply@getmypair.com>
@@ -147,25 +145,14 @@ ZOHO_PAYMENT_RETURN_URL=https://api.getmypair.com/api/payment/callback
 
 ## 8. First deploy
 
-Footwear photo cutouts run on a small Python rembg service on the same box (PM2, `127.0.0.1:8001`, not reachable from outside). Install it once, before the first deploy:
-
-```bash
-bash ~/getmypair-api/deploy/scripts/setup-bgremover.sh
-```
-
-This installs rembg and the model, then writes `BG_REMOVER_URL` and a generated `BG_REMOVER_KEY` into `server/.env`. It takes several minutes on a small instance.
-
 ```bash
 bash ~/getmypair-api/deploy/scripts/deploy.sh main
-pm2 status                                  # getmypair-api + getmypair-bgremover
+pm2 status
 curl http://127.0.0.1:3000/health/ready     # "database":"connected"
-curl http://127.0.0.1:8001/health           # "ok":true  (rembg)
 curl http://<ELASTIC_IP>/health             # through Nginx
 ```
 
-Next releases: run the same `deploy.sh` command (zero downtime for the API; the rembg service restarts in a few seconds).
-
-> **Instance size:** use **t3.medium (4 GB)** if you enable cutouts. On t3.small (2 GB) the model plus the Node workers is tight even with swap. Cutouts run one at a time, so the API stays responsive; set `PM2_INSTANCES=1` to leave more room.
+Next releases: run the same `deploy.sh` command (zero downtime).
 
 ## 9. Route 53 + HTTPS
 
