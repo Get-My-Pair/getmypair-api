@@ -60,10 +60,8 @@ const updateArticleFieldKeys = ['brand', 'model', 'category', 'color', 'purchase
 
 const createArticleValidation = [
   body('purchaseYear')
+    .optional({ values: 'falsy' })
     .custom((value) => {
-      if (value === null || value === undefined || value === '') {
-        throw new Error('Purchase year is required and cannot be null');
-      }
       const n = typeof value === 'string' ? parseInt(value, 10) : Number(value);
       if (!Number.isInteger(n) || n < 1900 || n > 2100) {
         throw new Error('Purchase year must be a valid integer between 1900 and 2100');
@@ -71,15 +69,13 @@ const createArticleValidation = [
       return true;
     }),
   body('brand')
+    .optional({ values: 'falsy' })
     .trim()
-    .notEmpty()
-    .withMessage('Brand is required')
     .isLength({ max: 120 })
     .withMessage('Brand must be at most 120 characters'),
   body('model')
+    .optional({ values: 'falsy' })
     .trim()
-    .notEmpty()
-    .withMessage('Model is required')
     .isLength({ max: 120 })
     .withMessage('Model must be at most 120 characters'),
   body('footwearType')
@@ -88,9 +84,8 @@ const createArticleValidation = [
     .isIn(footwearTypeEnum)
     .withMessage('Type of footwear must be Luxury or Everyday'),
   body('category')
+    .optional({ values: 'falsy' })
     .trim()
-    .notEmpty()
-    .withMessage('Category is required')
     .custom(assertActiveCategory),
   body('color')
     .optional()

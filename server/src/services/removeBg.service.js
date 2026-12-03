@@ -2,6 +2,9 @@
  * Footwear background removal via the Photoroom Remove Background API.
  * https://docs.photoroom.com/remove-background-api-basic-plan
  *
+ * This is the plain cutout: remove the background and keep the photo as it is.
+ * Text-guided segmentation is not used — it was hiding parts of the shoe.
+ *
  * The API key stays on the server and is never shipped to the mobile app.
  *
  * Any problem on Photoroom's side or ours (not configured, no credits, rate limit,
@@ -60,8 +63,8 @@ async function removeBackground(imageBuffer, mimeType = 'image/jpeg') {
 
   const form = new FormData();
   form.append('format', 'png');
-  form.append('size', 'hd'); // 4 MP: plenty for the app, faster than 'full'
-  form.append('crop', 'true'); // trim to the shoe so the preview fills the frame
+  form.append('size', 'hd');
+  form.append('crop', 'true');
   form.append(
     'image_file',
     new Blob([imageBuffer], { type: mimeType || 'image/jpeg' }),
@@ -95,7 +98,6 @@ async function removeBackground(imageBuffer, mimeType = 'image/jpeg') {
       err.statusCode = 400;
       throw err;
     }
-    // 401/403 bad key, 402 out of credits, 429 rate limit, 5xx outage: not the user's fault.
     throw unavailable('Background removal is temporarily unavailable');
   }
 

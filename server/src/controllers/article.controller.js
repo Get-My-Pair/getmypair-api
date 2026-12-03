@@ -34,11 +34,12 @@ const createArticle = async (req, res) => {
       ownerId,
       profileId: activeProfileId,
       footwearType: footwearType === 'luxury' ? 'luxury' : 'everyday',
-      brand: (brand || '').trim(),
-      model: (model || '').trim(),
-      category: (category || 'other').trim(),
+      brand: String(brand || '').trim() || 'Not specified',
+      model: String(model || '').trim() || 'Footwear',
+      category: String(category || 'other').trim() || 'other',
       color: color ? String(color).trim() : null,
-      purchaseYear: purchaseYear != null ? Number(purchaseYear) : null,
+      purchaseYear:
+        purchaseYear != null && purchaseYear !== '' ? Number(purchaseYear) : null,
       materials: Array.isArray(materials) ? materials : [],
       condition: (condition || 'good').trim() || 'good',
       images: Array.isArray(images) ? images : [],
@@ -46,7 +47,7 @@ const createArticle = async (req, res) => {
     };
 
     const currentYear = new Date().getFullYear();
-    if (articleData.purchaseYear > currentYear) {
+    if (articleData.purchaseYear != null && articleData.purchaseYear > currentYear) {
       return errorResponse(res, 'Purchase year cannot be in the future', 401);
     }
 

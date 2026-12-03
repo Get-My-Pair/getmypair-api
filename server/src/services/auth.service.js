@@ -63,8 +63,12 @@ const sendOTP = async (
     // Normalize mobile number format (ensure consistency)
     let normalizedMobile = normalizePhoneMobile(mobile);
 
-    // Check rate limit
-    const rateLimitExceeded = await otpService.checkRateLimit(null, normalizedMobile, 'phone');
+    const isDemoLogin = otpService.isDemoLoginPhone(normalizedMobile);
+
+    // Check rate limit (demo login is not limited, so the fixed OTP can be used every time)
+    const rateLimitExceeded = isDemoLogin
+      ? false
+      : await otpService.checkRateLimit(null, normalizedMobile, 'phone');
     if (rateLimitExceeded) {
       await AuditLog.createLog({
         action: 'otp-generate',
@@ -88,9 +92,13 @@ const sendOTP = async (
     // - Android / iOS app → production MSG91 SMS (never echo OTP)
     const platform = String(clientPlatform || 'android').toLowerCase();
     const isWebClient = platform === 'web';
-    const useSms = !isWebClient;
+    const useSms = !isWebClient && !isDemoLogin;
 
-    if (useSms) {
+    if (isDemoLogin) {
+      logger.info(
+        `Demo login for ${normalizedMobile}: fixed OTP ${otpService.DEMO_LOGIN_OTP} (SMS skipped)`
+      );
+    } else if (useSms) {
       const smsResult = await msg91Service.sendOtpSms({
         mobile: normalizedMobile,
         otp,
@@ -118,7 +126,7 @@ const sendOTP = async (
         type: 'phone',
         purpose: 'login',
         platform,
-        delivery: useSms ? 'msg91' : 'dev_web',
+        delivery: isDemoLogin ? 'demo_otp' : useSms ? 'msg91' : 'dev_web',
       },
     });
 

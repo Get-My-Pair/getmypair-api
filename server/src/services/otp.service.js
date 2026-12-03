@@ -33,6 +33,17 @@ const normalizePhone = (phone) => {
   return phone;
 };
 
+/** Demo user-app login. This number never gets a real SMS; 012312 always works. */
+const DEMO_LOGIN_MOBILE = '6383837828';
+const DEMO_LOGIN_OTP = '012312';
+
+const phoneDigits = (phone) => String(phone || '').replace(/\D/g, '');
+
+const isDemoLoginPhone = (phone) => {
+  const digits = phoneDigits(phone);
+  return digits === DEMO_LOGIN_MOBILE || digits.endsWith(DEMO_LOGIN_MOBILE);
+};
+
 /**
  * Generate OTP
  * @returns {String} 6-digit OTP
@@ -76,7 +87,7 @@ const createOTP = async (email, phone, type, purpose = 'verification') => {
     }
     await OTP.updateMany(query, { $set: { isUsed: true } });
 
-    const otpCode = generateOTP();
+    const otpCode = isDemoLoginPhone(normalizedPhone) ? DEMO_LOGIN_OTP : generateOTP();
     const expiresAt = new Date(Date.now() + config.OTP_EXPIRE_MINUTES * 60 * 1000);
 
     const otp = new OTP({
@@ -166,6 +177,19 @@ const resetLockout = async (identifier) => {
 const verifyOTP = async (email, phone, otpCode, type) => {
   try {
     const identifier = lockoutIdentifier(email, phone, type);
+
+    if (
+      type === 'phone' &&
+      isDemoLoginPhone(phone) &&
+      String(otpCode || '').trim() === DEMO_LOGIN_OTP
+    ) {
+      await resetLockout(identifier);
+      return {
+        valid: true,
+        message: 'OTP verified successfully',
+      };
+    }
+
     const lockStatus = await getLockoutStatus(identifier);
     if (lockStatus.locked) {
       return {
@@ -304,4 +328,6 @@ module.exports = {
   createOTP,
   verifyOTP,
   checkRateLimit,
+  isDemoLoginPhone,
+  DEMO_LOGIN_OTP,
 };
