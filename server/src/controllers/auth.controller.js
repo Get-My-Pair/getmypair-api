@@ -270,6 +270,12 @@ const refreshToken = async (req, res) => {
     const ipAddress = req.ip || req.connection.remoteAddress;
     const userAgent = req.get('user-agent') || 'unknown';
 
+    // Defense in depth (validation also requires this) — always 401 so clients
+    // can clear the local session instead of treating it as a soft error.
+    if (!refreshToken || !String(refreshToken).trim()) {
+      return errorResponse(res, 'Invalid or expired refresh token', 401);
+    }
+
     const tokenService = require('../services/token.service');
     const AuditLog = require('../models/auditLog.model');
     
