@@ -406,6 +406,33 @@ const getSupportedLanguages = async (req, res) => {
   }
 };
 
+/**
+ * Permanently delete the authenticated user's account.
+ * DELETE /api/auth/account
+ */
+const deleteAccount = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const { deleteUserAccount } = require('../services/accountDeletion.service');
+    const AuditLog = require('../models/auditLog.model');
+
+    await AuditLog.createLog({
+      userId,
+      action: 'account-delete',
+      resource: 'user',
+      status: 'success',
+      ipAddress: req.ip || req.connection?.remoteAddress,
+      userAgent: req.get('user-agent') || 'unknown',
+    }).catch(() => {});
+
+    const result = await deleteUserAccount(userId);
+    return success(res, 'Account deleted successfully', result);
+  } catch (err) {
+    logger.error(`Delete account error: ${err.message}`);
+    return errorResponse(res, err.message, err.statusCode || 500);
+  }
+};
+
 module.exports = {
   sendOTP,
   verifyOTP,
@@ -416,4 +443,5 @@ module.exports = {
   getCurrentUser,
   updatePreferredLanguage,
   getSupportedLanguages,
+  deleteAccount,
 };

@@ -47,6 +47,9 @@ router.post('/complete-profile', requireAppSource, completeProfileValidation, au
 router.post('/refresh-token', refreshTokenValidation, authController.refreshToken);
 router.post('/logout', authMiddleware, logoutValidation, authController.logout);
 
+// Permanently delete the signed-in user account (cascade owned data).
+router.delete('/account', authMiddleware, authController.deleteAccount);
+
 // Manage devices (active sessions)
 router.get('/sessions', authMiddleware, sessionController.listUserSessions);
 router.delete('/sessions/:sessionId', authMiddleware, sessionController.revokeSession);
