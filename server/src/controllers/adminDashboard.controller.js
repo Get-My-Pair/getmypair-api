@@ -811,52 +811,13 @@ const listUsers = async (req, res) => {
 const deleteUser = async (req, res) => {
   try {
     const { id } = req.params;
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return errorResponse(res, 'Invalid user id', 400);
-    }
-    const userObjectId = new mongoose.Types.ObjectId(id);
-    const deleted = await User.findByIdAndDelete(userObjectId);
-    if (!deleted) {
-      return errorResponse(res, 'User not found', 404);
-    }
-
-    // Remove all data owned by this user and clear references in shared records.
-    const ownedArticles = await Article.find({ ownerId: userObjectId }).select('_id').lean();
-    const ownedArticleIds = ownedArticles.map((a) => a._id);
-
-    await Promise.all([
-      UserProfile.deleteOne({ userId: userObjectId }),
-      CobblerProfile.deleteOne({ userId: userObjectId }),
-      DeliveryProfile.deleteOne({ userId: userObjectId }),
-      Session.deleteMany({ userId: userObjectId }),
-      AuditLog.deleteMany({ userId: userObjectId }),
-      Job.deleteMany({ cobblerId: userObjectId }),
-      Payment.deleteMany({ cobblerId: userObjectId }),
-      Article.deleteMany({ ownerId: userObjectId }),
-      ServiceRequest.deleteMany({
-        $or: [
-          { userId: userObjectId },
-          ...(ownedArticleIds.length ? [{ articleId: { $in: ownedArticleIds } }] : []),
-        ],
-      }),
-      ServiceRequest.updateMany(
-        { deliveryPartnerId: userObjectId },
-        { $set: { deliveryPartnerId: null, deliveryProfileId: null, pickupAssignedAt: null } }
-      ),
-      ServiceRequest.updateMany(
-        { cobblerId: userObjectId },
-        { $set: { cobblerId: null, cobblerProfileId: null, cobblerAssignedAt: null } }
-      ),
-      ServiceRequest.updateMany(
-        { cobblerDeclinedBy: userObjectId },
-        { $pull: { cobblerDeclinedBy: userObjectId } }
-      ),
-    ]);
+    const { deleteUserAccount } = require('../services/accountDeletion.service');
+    const result = await deleteUserAccount(id);
     logger.info(`Admin deleted user: ${id}`);
-    return success(res, 'User deleted', { id });
+    return success(res, 'User deleted', result);
   } catch (err) {
     logger.error(`Delete user error: ${err.message}`);
-    return errorResponse(res, err.message, 500);
+    return errorResponse(res, err.message, err.statusCode || 500);
   }
 };
 

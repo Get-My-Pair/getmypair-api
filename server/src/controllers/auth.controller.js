@@ -270,6 +270,12 @@ const refreshToken = async (req, res) => {
     const ipAddress = req.ip || req.connection.remoteAddress;
     const userAgent = req.get('user-agent') || 'unknown';
 
+    // Defense in depth (validation also requires this) — always 401 so clients
+    // can clear the local session instead of treating it as a soft error.
+    if (!refreshToken || !String(refreshToken).trim()) {
+      return errorResponse(res, 'Invalid or expired refresh token', 401);
+    }
+
     const tokenService = require('../services/token.service');
     const AuditLog = require('../models/auditLog.model');
     
@@ -400,6 +406,33 @@ const getSupportedLanguages = async (req, res) => {
   }
 };
 
+/**
+ * Permanently delete the authenticated user's account.
+ * DELETE /api/auth/account
+ */
+const deleteAccount = async (req, res) => {
+  try {
+    const userId = req.user._id;
+    const { deleteUserAccount } = require('../services/accountDeletion.service');
+    const AuditLog = require('../models/auditLog.model');
+
+    await AuditLog.createLog({
+      userId,
+      action: 'account-delete',
+      resource: 'user',
+      status: 'success',
+      ipAddress: req.ip || req.connection?.remoteAddress,
+      userAgent: req.get('user-agent') || 'unknown',
+    }).catch(() => {});
+
+    const result = await deleteUserAccount(userId);
+    return success(res, 'Account deleted successfully', result);
+  } catch (err) {
+    logger.error(`Delete account error: ${err.message}`);
+    return errorResponse(res, err.message, err.statusCode || 500);
+  }
+};
+
 module.exports = {
   sendOTP,
   verifyOTP,
@@ -410,4 +443,5 @@ module.exports = {
   getCurrentUser,
   updatePreferredLanguage,
   getSupportedLanguages,
+  deleteAccount,
 };
