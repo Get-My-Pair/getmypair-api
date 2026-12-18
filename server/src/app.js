@@ -48,6 +48,8 @@ const recyclerRoutes = require('./routes/recycler.routes');
 const masteradminRecyclerRoutes = require('./routes/masteradminRecycler.routes');
 const dropBoxRoutes = require('./routes/dropBox.routes');
 const masteradminDropBoxRoutes = require('./routes/masteradminDropBox.routes');
+const preregisterRoutes = require('./routes/preregister.routes');
+
 const repairshopsRoutes = require('./routes/repairshops.routes');
 const deliveryPortalRoutes = require('./routes/delivery.routes');
 const mediaRoutes = require('./routes/media.routes');
@@ -279,6 +281,7 @@ app.use('/api/darkworkstore', repairshopsRoutes);
 // Masteradmin dashboard APIs
 app.use('/api/recycler', recyclerRoutes);
 app.use('/api/dropbox', dropBoxRoutes);
+app.use('/api/preregister', preregisterRoutes);
 app.use('/api/masteradmin', masteradminRecyclerRoutes);
 app.use('/api/masteradmin', masteradminDropBoxRoutes);
 app.use('/api/masteradmin', masteradminRoutes);
